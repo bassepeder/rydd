@@ -7,23 +7,26 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import app.rydd.ui.components.Text
+import app.rydd.ui.theme.Rydd
+import app.rydd.ui.theme.RyddTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.White),
-                contentAlignment = Alignment.Center,
-            ) {
-                BasicText("Rydd")
+            RyddTheme {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Rydd.colors.canvas),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("Rydd", style = Rydd.type.largeTitle)
+                }
             }
         }
     }

@@ -14,4 +14,4 @@ You need JDK 17 or newer and the Android SDK.
 
 ## License
 
-GPL-3.0. See [LICENSE](LICENSE).
+GPL-3.0. See [LICENSE](LICENSE). The Inter font is under the SIL Open Font License, see [Inter-OFL.txt](app/src/main/assets/Inter-OFL.txt).
