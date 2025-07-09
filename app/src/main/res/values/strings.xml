@@ -1,3 +1,7 @@
 <resources>
     <string name="app_name">Rydd</string>
+
+    <string name="list_inbox">Inbox</string>
+
+    <string name="task_untitled">New To-Do</string>
 </resources>
