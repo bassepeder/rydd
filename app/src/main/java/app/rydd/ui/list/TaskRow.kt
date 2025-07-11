@@ -41,6 +41,7 @@ import java.time.LocalDate
 fun TaskRow(
     task: Task,
     editing: Boolean,
+    dashed: Boolean,
     onToggle: (Boolean) -> Unit,
     onClick: () -> Unit,
     onRename: (String) -> Unit,
@@ -62,6 +63,7 @@ fun TaskRow(
                 TaskStatus.CANCELED -> CheckState.Canceled
             },
             onToggle = onToggle,
+            dashed = dashed,
         )
         if (editing) {
             TitleField(task.title, onRename, onDoneEditing, Modifier.weight(1f).padding(vertical = 12.dp))
@@ -103,6 +105,7 @@ private fun TaskRowPreview() {
             TaskRow(
                 task = Task(id = 1, title = "Buy milk"),
                 editing = false,
+                dashed = false,
                 onToggle = {},
                 onClick = {},
                 onRename = {},
@@ -111,6 +114,7 @@ private fun TaskRowPreview() {
             TaskRow(
                 task = Task(id = 2, title = "Call the dentist", notes = "Ask for a morning slot", deadline = LocalDate.now().plusDays(2)),
                 editing = false,
+                dashed = false,
                 onToggle = {},
                 onClick = {},
                 onRename = {},
@@ -119,6 +123,7 @@ private fun TaskRowPreview() {
             TaskRow(
                 task = Task(id = 3, title = "Book flights to Bergen", status = TaskStatus.COMPLETED),
                 editing = false,
+                dashed = false,
                 onToggle = {},
                 onClick = {},
                 onRename = {},

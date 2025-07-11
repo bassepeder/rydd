@@ -2,6 +2,22 @@
     <string name="app_name">Rydd</string>
 
     <string name="list_inbox">Inbox</string>
+    <string name="list_today">Today</string>
+    <string name="list_upcoming">Upcoming</string>
+    <string name="list_anytime">Anytime</string>
+    <string name="list_someday">Someday</string>
+    <string name="list_logbook">Logbook</string>
+
+    <string name="empty_inbox">Nothing to sort out.</string>
+    <string name="empty_today">Nothing planned for today.</string>
+    <string name="empty_upcoming">Nothing scheduled ahead.</string>
+    <string name="empty_anytime">Nothing here.</string>
+    <string name="empty_someday">No someday plans.</string>
+    <string name="empty_logbook">Finished to-dos end up here.</string>
+
+    <string name="section_evening">This Evening</string>
+    <string name="day_today">Today</string>
+    <string name="day_tomorrow">Tomorrow</string>
 
     <string name="task_untitled">New To-Do</string>
 </resources>

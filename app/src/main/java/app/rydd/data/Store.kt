@@ -1,12 +1,16 @@
 package app.rydd.data
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 
 class Store(
     private val db: RyddDatabase,
@@ -16,6 +20,13 @@ class Store(
 
     val active: StateFlow<List<Task>?> = tasks.observeActive(Instant.now() - Duration.ofDays(1))
         .stateIn(scope, SharingStarted.Eagerly, null)
+
+    val today: StateFlow<LocalDate> = flow {
+        while (true) {
+            emit(LocalDate.now())
+            delay(30_000)
+        }
+    }.distinctUntilChanged().stateIn(scope, SharingStarted.Eagerly, LocalDate.now())
 
     suspend fun add(task: Task): Long {
         val first = tasks.minSortOrder() ?: 0.0

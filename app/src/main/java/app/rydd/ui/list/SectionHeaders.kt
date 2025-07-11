@@ -1,0 +1,71 @@
+package app.rydd.ui.list
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import app.rydd.R
+import app.rydd.data.SectionHeader
+import app.rydd.ui.components.Icon
+import app.rydd.ui.components.RyddIcons
+import app.rydd.ui.components.Text
+import app.rydd.ui.theme.PreviewSurface
+import app.rydd.ui.theme.Rydd
+import app.rydd.ui.theme.ThemePreviews
+import java.time.LocalDate
+import java.time.format.TextStyle
+import java.util.Locale
+
+@Composable
+fun SectionHeaderRow(header: SectionHeader, today: LocalDate, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 26.dp)) {
+        when (header) {
+            SectionHeader.Evening -> Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(RyddIcons.Evening, tint = Rydd.colors.evening, size = 18.dp)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.section_evening), style = Rydd.type.section)
+            }
+            is SectionHeader.Day -> Row(verticalAlignment = Alignment.Bottom) {
+                Text(header.date.dayOfMonth.toString(), style = Rydd.type.dayNumber)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    dayName(header.date, today),
+                    style = Rydd.type.bodyStrong,
+                    color = Rydd.colors.inkSecondary,
+                    modifier = Modifier.padding(bottom = 3.dp),
+                )
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.fillMaxWidth().height(1.dp).background(Rydd.colors.separator))
+    }
+}
+
+@Composable
+fun dayName(date: LocalDate, today: LocalDate): String = when (date) {
+    today -> stringResource(R.string.day_today)
+    today.plusDays(1) -> stringResource(R.string.day_tomorrow)
+    else -> date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())
+}
+
+@ThemePreviews
+@Composable
+private fun SectionHeadersPreview() {
+    val today = LocalDate.now()
+    PreviewSurface {
+        Column {
+            SectionHeaderRow(header = SectionHeader.Evening, today = today)
+            SectionHeaderRow(header = SectionHeader.Day(today.plusDays(1)), today = today)
+            SectionHeaderRow(header = SectionHeader.Day(today.plusDays(4)), today = today)
+        }
+    }
+}

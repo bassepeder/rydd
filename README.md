@@ -2,7 +2,13 @@
 
 A to-do app for Android, heavily inspired by Things 3.
 
-Very early. Nothing works yet.
+Things 3 is my favourite to-do app, but it only runs on Apple's devices. I wanted it on my Android phone, so I'm building my own. The plan is to copy its lists, its look and the way it feels as closely as I can, and add a few things I've missed. Rydd isn't affiliated with Cultured Code, who make Things.
+
+Rydd means "tidy up" in Norwegian.
+
+## What works so far
+
+- Inbox, Today, Upcoming, Anytime, Someday and the Logbook
 
 ## Building
 

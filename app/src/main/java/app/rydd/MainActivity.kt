@@ -4,7 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import app.rydd.ui.list.InboxScreen
+import app.rydd.ui.RyddRoot
 import app.rydd.ui.theme.RyddTheme
 
 class MainActivity : ComponentActivity() {
@@ -14,7 +14,7 @@ class MainActivity : ComponentActivity() {
         val store = (application as RyddApp).store
         setContent {
             RyddTheme {
-                InboxScreen(store)
+                RyddRoot(store)
             }
         }
     }
