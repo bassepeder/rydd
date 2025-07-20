@@ -40,6 +40,7 @@ import java.time.LocalDate
 @Composable
 fun TaskRow(
     task: Task,
+    subtitle: String?,
     editing: Boolean,
     dashed: Boolean,
     onToggle: (Boolean) -> Unit,
@@ -65,14 +66,18 @@ fun TaskRow(
             onToggle = onToggle,
             dashed = dashed,
         )
-        if (editing) {
-            TitleField(task.title, onRename, onDoneEditing, Modifier.weight(1f).padding(vertical = 12.dp))
-        } else {
-            Text(
-                text = task.title.ifEmpty { stringResource(R.string.task_untitled) },
-                color = if (task.title.isEmpty() || !task.isOpen) Rydd.colors.inkTertiary else Rydd.colors.ink,
-                modifier = Modifier.weight(1f).padding(vertical = 12.dp),
-            )
+        Column(Modifier.weight(1f).padding(vertical = 12.dp)) {
+            if (editing) {
+                TitleField(task.title, onRename, onDoneEditing, Modifier.fillMaxWidth())
+            } else {
+                Text(
+                    text = task.title.ifEmpty { stringResource(R.string.task_untitled) },
+                    color = if (task.title.isEmpty() || !task.isOpen) Rydd.colors.inkTertiary else Rydd.colors.ink,
+                )
+            }
+            if (!subtitle.isNullOrEmpty()) {
+                Text(subtitle, style = Rydd.type.secondary, color = Rydd.colors.inkTertiary, maxLines = 1)
+            }
         }
     }
 }
@@ -104,6 +109,7 @@ private fun TaskRowPreview() {
         Column {
             TaskRow(
                 task = Task(id = 1, title = "Buy milk"),
+                subtitle = null,
                 editing = false,
                 dashed = false,
                 onToggle = {},
@@ -113,6 +119,7 @@ private fun TaskRowPreview() {
             )
             TaskRow(
                 task = Task(id = 2, title = "Call the dentist", notes = "Ask for a morning slot", deadline = LocalDate.now().plusDays(2)),
+                subtitle = null,
                 editing = false,
                 dashed = false,
                 onToggle = {},
@@ -122,6 +129,7 @@ private fun TaskRowPreview() {
             )
             TaskRow(
                 task = Task(id = 3, title = "Book flights to Bergen", status = TaskStatus.COMPLETED),
+                subtitle = null,
                 editing = false,
                 dashed = false,
                 onToggle = {},

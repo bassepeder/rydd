@@ -5,35 +5,111 @@ import java.time.LocalDate
 sealed interface SectionHeader {
     data object Evening : SectionHeader
     data class Day(val date: LocalDate) : SectionHeader
+    data class ProjectGroup(val project: Project, val progress: Float) : SectionHeader
+    data class AreaGroup(val area: Area) : SectionHeader
 }
 
-data class ListSection(val key: String, val header: SectionHeader?, val tasks: List<Task>)
+sealed interface Entry {
+    val key: String
+
+    data class TaskEntry(val task: Task, val subtitle: String? = null) : Entry {
+        override val key get() = "t${task.id}"
+    }
+
+    data class ProjectEntry(val project: Project, val progress: Float) : Entry {
+        override val key get() = "p${project.id}"
+    }
+}
+
+data class ListSection(val key: String, val header: SectionHeader?, val entries: List<Entry>) {
+    val tasks get() = entries.filterIsInstance<Entry.TaskEntry>().map { it.task }
+}
 
 object Lists {
-    fun inbox(tasks: List<Task>) = tasks.filter { it.isOpen && it.start == Start.INBOX }
-
     fun isToday(task: Task, today: LocalDate) =
         task.start != Start.SOMEDAY && task.startDate?.let { it <= today } == true
 
-    fun today(tasks: List<Task>, today: LocalDate): List<ListSection> {
-        val open = tasks.filter { it.isOpen && isToday(it, today) }
+    private fun Snapshot.open() = tasks.filter { it.isOpen }
+
+    private fun Snapshot.withParent(tasks: List<Task>) = tasks.map { Entry.TaskEntry(it, parentTitle(it)) }
+
+    private fun Snapshot.projectIsActive(task: Task, today: LocalDate) =
+        task.projectId == null || projectsById[task.projectId]?.isActive(today) == true
+
+    fun inbox(s: Snapshot): List<ListSection> =
+        single(s.open().filter { it.start == Start.INBOX && it.projectId == null && it.areaId == null })
+
+    fun today(s: Snapshot, today: LocalDate): List<ListSection> {
+        val open = s.open().filter { isToday(it, today) }
         return listOf(
-            ListSection("today", null, open.filterNot { it.evening }),
-            ListSection("evening", SectionHeader.Evening, open.filter { it.evening }),
-        ).filter { it.tasks.isNotEmpty() || it.header == null }
+            ListSection("today", null, s.withParent(open.filterNot { it.evening })),
+            ListSection("evening", SectionHeader.Evening, s.withParent(open.filter { it.evening })),
+        ).filter { it.entries.isNotEmpty() || it.header == null }
     }
 
-    fun upcoming(tasks: List<Task>, today: LocalDate): List<ListSection> =
-        tasks.filter { it.isOpen && it.start != Start.SOMEDAY && it.startDate?.isAfter(today) == true }
+    fun upcoming(s: Snapshot, today: LocalDate): List<ListSection> =
+        s.open().filter { it.start != Start.SOMEDAY && it.startDate?.isAfter(today) == true }
             .groupBy { it.startDate!! }
             .toSortedMap()
-            .map { (date, items) -> ListSection(date.toString(), SectionHeader.Day(date), items) }
+            .map { (date, items) -> ListSection(date.toString(), SectionHeader.Day(date), s.withParent(items)) }
 
-    fun anytime(tasks: List<Task>, today: LocalDate) =
-        tasks.filter { it.isOpen && it.start == Start.ANYTIME && (it.startDate == null || it.startDate <= today) }
+    fun anytime(s: Snapshot, today: LocalDate): List<ListSection> {
+        val tasks = s.open().filter {
+            it.start == Start.ANYTIME && (it.startDate == null || it.startDate <= today) && s.projectIsActive(it, today)
+        }
+        return grouped(s, tasks, s.projects.filter { it.isActive(today) })
+    }
 
-    fun someday(tasks: List<Task>) = tasks.filter { it.isOpen && it.start == Start.SOMEDAY }
+    fun someday(s: Snapshot): List<ListSection> {
+        val tasks = s.open().filter { it.start == Start.SOMEDAY && it.projectId == null }
+        val projects = s.projects.filter { it.isOpen && it.start == Start.SOMEDAY }
+        val sections = grouped(s, tasks, emptyList())
+        if (projects.isEmpty()) return sections
+        return sections + ListSection("someday-projects", null, projects.map { projectEntry(s, it) })
+    }
 
-    fun logbook(tasks: List<Task>) =
-        tasks.filter { !it.isOpen }.sortedByDescending { it.completedAt }
+    fun logbook(s: Snapshot): List<ListSection> =
+        listOf(ListSection("all", null, s.withParent(s.tasks.filter { !it.isOpen }.sortedByDescending { it.completedAt })))
+
+    fun project(s: Snapshot, id: Long): List<ListSection> =
+        single(s.open().filter { it.projectId == id })
+
+    fun area(s: Snapshot, id: Long): List<ListSection> {
+        val tasks = s.open().filter { it.areaId == id && it.projectId == null }
+        val projects = s.projects.filter { it.areaId == id && it.isOpen }
+        return listOf(
+            ListSection("tasks", null, tasks.map { Entry.TaskEntry(it) }),
+            ListSection("projects", null, projects.map { projectEntry(s, it) }),
+        )
+    }
+
+    // Same order as the home screen.
+    private fun grouped(s: Snapshot, tasks: List<Task>, projects: List<Project>): List<ListSection> {
+        val byProject = tasks.filter { it.projectId != null }.groupBy { it.projectId }
+        val byArea = tasks.filter { it.projectId == null && it.areaId != null }.groupBy { it.areaId }
+        val loose = tasks.filter { it.projectId == null && it.areaId == null }
+        val sections = mutableListOf(ListSection("loose", null, loose.map { Entry.TaskEntry(it) }))
+
+        fun projectSection(project: Project) = byProject[project.id]?.let {
+            ListSection(
+                "p${project.id}",
+                SectionHeader.ProjectGroup(project, s.progress[project.id]?.fraction ?: 0f),
+                it.map { t -> Entry.TaskEntry(t) },
+            )
+        }
+
+        projects.filter { it.areaId == null }.mapNotNullTo(sections, ::projectSection)
+        for (area in s.areas) {
+            byArea[area.id]?.let {
+                sections += ListSection("a${area.id}", SectionHeader.AreaGroup(area), it.map { t -> Entry.TaskEntry(t) })
+            }
+            projects.filter { it.areaId == area.id }.mapNotNullTo(sections, ::projectSection)
+        }
+        return sections
+    }
+
+    private fun projectEntry(s: Snapshot, project: Project) =
+        Entry.ProjectEntry(project, s.progress[project.id]?.fraction ?: 0f)
+
+    private fun single(tasks: List<Task>) = listOf(ListSection("all", null, tasks.map { Entry.TaskEntry(it) }))
 }

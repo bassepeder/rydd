@@ -1,9 +1,11 @@
 package app.rydd.data
 
+import androidx.room.withTransaction
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
@@ -17,9 +19,17 @@ class Store(
     private val scope: CoroutineScope,
 ) {
     private val tasks = db.tasks()
+    private val projects = db.projects()
+    private val areas = db.areas()
 
-    val active: StateFlow<List<Task>?> = tasks.observeActive(Instant.now() - Duration.ofDays(1))
-        .stateIn(scope, SharingStarted.Eagerly, null)
+    val snapshot: StateFlow<Snapshot?> = combine(
+        tasks.observeActive(Instant.now() - Duration.ofDays(1)),
+        projects.observeOpen(),
+        areas.observeAll(),
+        projects.observeProgress(),
+    ) { tasks, projects, areas, progress ->
+        Snapshot(tasks, projects, areas, progress.associateBy { it.projectId })
+    }.stateIn(scope, SharingStarted.Eagerly, null)
 
     val today: StateFlow<LocalDate> = flow {
         while (true) {
@@ -42,6 +52,64 @@ class Store(
 
     fun delete(id: Long) {
         scope.launch { tasks.delete(id) }
+    }
+
+    fun deleteIfBlank(id: Long) {
+        scope.launch { tasks.deleteIfBlank(id) }
+    }
+
+    init {
+        // A to-do left empty when the app was killed mid-edit.
+        scope.launch { tasks.deleteBlank() }
+    }
+
+    suspend fun addProject(areaId: Long?): Long =
+        projects.insert(Project(areaId = areaId, sortOrder = (projects.maxSortOrder() ?: 0.0) + 1))
+
+    fun editProject(id: Long, change: (Project) -> Project) {
+        scope.launch {
+            val project = projects.get(id) ?: return@launch
+            projects.update(change(project))
+        }
+    }
+
+    fun completeProject(id: Long) {
+        scope.launch {
+            val now = Instant.now()
+            db.withTransaction {
+                val project = projects.get(id) ?: return@withTransaction
+                tasks.completeAllIn(id, now)
+                projects.update(project.copy(status = TaskStatus.COMPLETED, completedAt = now))
+            }
+        }
+    }
+
+    fun deleteProject(id: Long) {
+        scope.launch {
+            db.withTransaction {
+                tasks.deleteAllIn(id)
+                projects.delete(id)
+            }
+        }
+    }
+
+    suspend fun addArea(): Long = areas.insert(Area(sortOrder = (areas.maxSortOrder() ?: 0.0) + 1))
+
+    fun editArea(id: Long, change: (Area) -> Area) {
+        scope.launch {
+            val area = areas.get(id) ?: return@launch
+            areas.update(change(area))
+        }
+    }
+
+    fun deleteArea(id: Long) {
+        scope.launch {
+            db.withTransaction {
+                tasks.deleteAllInArea(id)
+                projects.deleteAllInArea(id)
+                areas.delete(id)
+            }
+        }
     }
 
     private fun edit(id: Long, change: (Task) -> Task) {

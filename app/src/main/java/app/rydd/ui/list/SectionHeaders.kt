@@ -1,6 +1,7 @@
 package app.rydd.ui.list
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,8 +15,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.rydd.R
+import app.rydd.data.Project
 import app.rydd.data.SectionHeader
 import app.rydd.ui.components.Icon
+import app.rydd.ui.components.ProgressPie
 import app.rydd.ui.components.RyddIcons
 import app.rydd.ui.components.Text
 import app.rydd.ui.theme.PreviewSurface
@@ -26,8 +29,18 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 @Composable
-fun SectionHeaderRow(header: SectionHeader, today: LocalDate, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 26.dp)) {
+fun SectionHeaderRow(
+    header: SectionHeader,
+    today: LocalDate,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(start = 20.dp, end = 20.dp, top = 26.dp),
+    ) {
         when (header) {
             SectionHeader.Evening -> Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(RyddIcons.Evening, tint = Rydd.colors.evening, size = 18.dp)
@@ -42,6 +55,24 @@ fun SectionHeaderRow(header: SectionHeader, today: LocalDate, modifier: Modifier
                     style = Rydd.type.bodyStrong,
                     color = Rydd.colors.inkSecondary,
                     modifier = Modifier.padding(bottom = 3.dp),
+                )
+            }
+            is SectionHeader.ProjectGroup -> Row(verticalAlignment = Alignment.CenterVertically) {
+                ProgressPie(header.progress, size = 16.dp, color = Rydd.colors.inkSecondary)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    header.project.title.ifEmpty { stringResource(R.string.project_untitled) },
+                    style = Rydd.type.section,
+                    maxLines = 1,
+                )
+            }
+            is SectionHeader.AreaGroup -> Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(RyddIcons.Area, tint = Rydd.colors.inkSecondary, size = 16.dp)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    header.area.title.ifEmpty { stringResource(R.string.area_untitled) },
+                    style = Rydd.type.section,
+                    maxLines = 1,
                 )
             }
         }
@@ -66,6 +97,10 @@ private fun SectionHeadersPreview() {
             SectionHeaderRow(header = SectionHeader.Evening, today = today)
             SectionHeaderRow(header = SectionHeader.Day(today.plusDays(1)), today = today)
             SectionHeaderRow(header = SectionHeader.Day(today.plusDays(4)), today = today)
+            SectionHeaderRow(
+                header = SectionHeader.ProjectGroup(Project(id = 1, title = "Garden shed"), 0.4f),
+                today = today,
+            )
         }
     }
 }

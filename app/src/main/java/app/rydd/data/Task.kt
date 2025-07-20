@@ -10,7 +10,7 @@ enum class Start { INBOX, ANYTIME, SOMEDAY }
 
 enum class TaskStatus { OPEN, COMPLETED, CANCELED }
 
-@Entity(tableName = "tasks", indices = [Index("status")])
+@Entity(tableName = "tasks", indices = [Index("status"), Index("projectId"), Index("areaId")])
 data class Task(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String = "",
@@ -19,6 +19,8 @@ data class Task(
     val startDate: LocalDate? = null,
     val evening: Boolean = false,
     val deadline: LocalDate? = null,
+    val projectId: Long? = null,
+    val areaId: Long? = null,
     val status: TaskStatus = TaskStatus.OPEN,
     val completedAt: Instant? = null,
     val sortOrder: Double = 0.0,

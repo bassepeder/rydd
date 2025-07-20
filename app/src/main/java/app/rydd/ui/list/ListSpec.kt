@@ -13,7 +13,7 @@ import app.rydd.ui.theme.Rydd
 import java.time.LocalDate
 
 data class ListSpec(
-    @StringRes val title: Int,
+    @StringRes val title: Int?,
     val icon: ImageVector,
     val tint: @Composable () -> Color,
     @StringRes val empty: Int,
@@ -43,5 +43,13 @@ fun specFor(screen: Screen): ListSpec = when (screen) {
         { Task(start = Start.SOMEDAY) }, dashed = true,
     )
     Screen.Logbook -> ListSpec(R.string.list_logbook, RyddIcons.Logbook, { Rydd.colors.logbook }, R.string.empty_logbook)
+    is Screen.Project -> ListSpec(
+        null, RyddIcons.Project, { Rydd.colors.accent }, R.string.empty_project,
+        { Task(start = Start.ANYTIME, projectId = screen.id) },
+    )
+    is Screen.Area -> ListSpec(
+        null, RyddIcons.Area, { Rydd.colors.inkSecondary }, R.string.empty_area,
+        { Task(start = Start.ANYTIME, areaId = screen.id) },
+    )
     Screen.Home -> error("Home isn't a list")
 }

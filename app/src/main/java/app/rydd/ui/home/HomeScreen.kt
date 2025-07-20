@@ -18,23 +18,36 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.rydd.R
+import app.rydd.data.Area
 import app.rydd.data.Lists
+import app.rydd.data.Progress
+import app.rydd.data.Project
+import app.rydd.data.Snapshot
 import app.rydd.data.Store
 import app.rydd.data.Task
 import app.rydd.ui.AppState
 import app.rydd.ui.components.Icon
+import app.rydd.ui.components.Menu
+import app.rydd.ui.components.MenuItem
 import app.rydd.ui.components.PlusButton
+import app.rydd.ui.components.ProgressPie
 import app.rydd.ui.components.RyddIcons
 import app.rydd.ui.components.Text
 import app.rydd.ui.nav.Screen
@@ -45,11 +58,13 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun HomeScreen(store: Store, app: AppState, open: (Screen) -> Unit) {
-    val active by store.active.collectAsStateWithLifecycle()
+    val snapshot by store.snapshot.collectAsStateWithLifecycle()
     val today by store.today.collectAsStateWithLifecycle()
-    val tasks = active.orEmpty()
+    val s = snapshot ?: Snapshot.Empty
     val colors = Rydd.colors
     val scope = rememberCoroutineScope()
+    var menu by remember { mutableStateOf(false) }
+    val projects = s.projects.filter { it.isActive(today) }
 
     Box(
         Modifier
@@ -58,10 +73,13 @@ fun HomeScreen(store: Store, app: AppState, open: (Screen) -> Unit) {
     ) {
         val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
         LazyColumn(contentPadding = PaddingValues(top = top + 24.dp, bottom = 140.dp)) {
-            item { HomeRow(stringResource(R.string.list_inbox), RyddIcons.Inbox, colors.accent, Lists.inbox(tasks).size) { open(Screen.Inbox) } }
+            item {
+                val count = Lists.inbox(s).sumOf { it.entries.size }
+                HomeRow(stringResource(R.string.list_inbox), RyddIcons.Inbox, colors.accent, count) { open(Screen.Inbox) }
+            }
             item { Spacer(Modifier.height(18.dp)) }
             item {
-                val count = Lists.today(tasks, today).sumOf { it.tasks.size }
+                val count = Lists.today(s, today).sumOf { it.entries.size }
                 HomeRow(stringResource(R.string.list_today), RyddIcons.Today, colors.today, count) { open(Screen.Today) }
             }
             item { HomeRow(stringResource(R.string.list_upcoming), RyddIcons.Upcoming, colors.upcoming) { open(Screen.Upcoming) } }
@@ -69,24 +87,90 @@ fun HomeScreen(store: Store, app: AppState, open: (Screen) -> Unit) {
             item { HomeRow(stringResource(R.string.list_someday), RyddIcons.Someday, colors.someday) { open(Screen.Someday) } }
             item { Spacer(Modifier.height(18.dp)) }
             item { HomeRow(stringResource(R.string.list_logbook), RyddIcons.Logbook, colors.logbook) { open(Screen.Logbook) } }
-        }
-        PlusButton(
-            onClick = {
-                scope.launch {
-                    app.pendingOpen = store.add(Task())
-                    open(Screen.Inbox)
+
+            val loose = projects.filter { it.areaId == null }
+            if (loose.isNotEmpty()) item(key = "loose-gap") { Spacer(Modifier.height(18.dp)) }
+            items(loose, key = { "p${it.id}" }) { ProjectHomeRow(it, s, Modifier.animateItem(), open) }
+            for (area in s.areas) {
+                item(key = "a${area.id}") {
+                    Column {
+                        Spacer(Modifier.height(18.dp))
+                        HomeRow(
+                            area.title.ifEmpty { stringResource(R.string.area_untitled) },
+                            RyddIcons.Area,
+                            colors.inkSecondary,
+                            bold = true,
+                        ) { open(Screen.Area(area.id)) }
+                    }
                 }
-            },
-            modifier = Modifier
+                items(projects.filter { it.areaId == area.id }, key = { "p${it.id}" }) {
+                    ProjectHomeRow(it, s, Modifier.animateItem(), open)
+                }
+            }
+        }
+        Box(
+            Modifier
                 .align(Alignment.BottomEnd)
                 .navigationBarsPadding()
                 .padding(20.dp),
+        ) {
+            PlusButton(onClick = { menu = true })
+            Menu(
+                expanded = menu,
+                onDismiss = { menu = false },
+                alignment = Alignment.BottomEnd,
+                offset = IntOffset(0, -180),
+                origin = TransformOrigin(1f, 1f),
+                items = listOf(
+                    MenuItem(stringResource(R.string.action_new_task), RyddIcons.Inbox) {
+                        scope.launch {
+                            app.pendingOpen = store.add(Task())
+                            open(Screen.Inbox)
+                        }
+                    },
+                    MenuItem(stringResource(R.string.action_new_project), RyddIcons.Project) {
+                        scope.launch { open(Screen.Project(store.addProject(areaId = null))) }
+                    },
+                    MenuItem(stringResource(R.string.action_new_area), RyddIcons.Area) {
+                        scope.launch { open(Screen.Area(store.addArea())) }
+                    },
+                ),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ProjectHomeRow(project: Project, s: Snapshot, modifier: Modifier, open: (Screen) -> Unit) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = 44.dp)
+            .clickable { open(Screen.Project(project.id)) }
+            .padding(horizontal = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.width(22.dp), contentAlignment = Alignment.Center) {
+            ProgressPie(s.progress[project.id]?.fraction ?: 0f, size = 17.dp, color = Rydd.colors.inkSecondary)
+        }
+        Spacer(Modifier.width(14.dp))
+        Text(
+            project.title.ifEmpty { stringResource(R.string.project_untitled) },
+            color = if (project.title.isEmpty()) Rydd.colors.inkTertiary else Rydd.colors.ink,
+            maxLines = 1,
         )
     }
 }
 
 @Composable
-private fun HomeRow(title: String, icon: ImageVector, tint: Color, count: Int = 0, onClick: () -> Unit) {
+private fun HomeRow(
+    title: String,
+    icon: ImageVector,
+    tint: Color,
+    count: Int = 0,
+    bold: Boolean = false,
+    onClick: () -> Unit,
+) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -97,7 +181,12 @@ private fun HomeRow(title: String, icon: ImageVector, tint: Color, count: Int = 
     ) {
         Icon(icon, tint = tint, size = 22.dp)
         Spacer(Modifier.width(14.dp))
-        Text(title, style = Rydd.type.bodyStrong, modifier = Modifier.weight(1f))
+        Text(
+            title,
+            style = if (bold) Rydd.type.section.copy(fontSize = Rydd.type.bodyStrong.fontSize) else Rydd.type.bodyStrong,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+        )
         if (count > 0) Text(count.toString(), style = Rydd.type.secondary, color = Rydd.colors.inkTertiary)
     }
 }
@@ -105,6 +194,13 @@ private fun HomeRow(title: String, icon: ImageVector, tint: Color, count: Int = 
 @ThemePreviews
 @Composable
 private fun HomeScreenPreview() {
+    val project = Project(id = 1, title = "Garden shed", areaId = 1)
+    val snapshot = Snapshot(
+        tasks = emptyList(),
+        projects = listOf(project),
+        areas = listOf(Area(id = 1, title = "Home")),
+        progress = mapOf(1L to Progress(1L, 5, 2)),
+    )
     PreviewSurface {
         Column(Modifier.padding(vertical = 12.dp)) {
             HomeRow(
@@ -147,6 +243,15 @@ private fun HomeScreenPreview() {
                 tint = Rydd.colors.logbook,
                 onClick = {},
             )
+            Spacer(Modifier.height(18.dp))
+            HomeRow(
+                title = "Home",
+                icon = RyddIcons.Area,
+                tint = Rydd.colors.inkSecondary,
+                bold = true,
+                onClick = {},
+            )
+            ProjectHomeRow(project = project, s = snapshot, modifier = Modifier, open = {})
         }
     }
 }

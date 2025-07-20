@@ -6,10 +6,12 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 
-@Database(entities = [Task::class], version = 1, exportSchema = false)
+@Database(entities = [Task::class, Project::class, Area::class], version = 2, exportSchema = false)
 @TypeConverters(Converters::class)
 abstract class RyddDatabase : RoomDatabase() {
     abstract fun tasks(): TaskDao
+    abstract fun projects(): ProjectDao
+    abstract fun areas(): AreaDao
 
     companion object {
         fun create(context: Context) = Room.databaseBuilder(context, RyddDatabase::class.java, "rydd.db")

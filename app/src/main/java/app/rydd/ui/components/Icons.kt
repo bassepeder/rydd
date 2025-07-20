@@ -93,6 +93,12 @@ object RyddIcons {
             "M4.5 7.5L12 11.5L19.5 7.5M12 11.5V20.5",
         )
     }
+    val Project by lazy {
+        icon(
+            "M20.5 12A8.5 8.5 0 1 1 3.5 12A8.5 8.5 0 1 1 20.5 12Z",
+            fills = listOf("M12 6.5A5.5 5.5 0 0 1 17.5 12H12Z"),
+        )
+    }
     val Plus by lazy { icon("M12 5V19M5 12H19") }
     val Close by lazy { icon("M6.5 6.5L17.5 17.5M17.5 6.5L6.5 17.5") }
     val More by lazy {

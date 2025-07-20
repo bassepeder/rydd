@@ -16,7 +16,7 @@ fun RyddRoot(store: Store) {
     StackHost(navigator) { screen ->
         when (screen) {
             Screen.Home -> HomeScreen(store, app, open = navigator::push)
-            else -> ListScreen(screen, store, app, onBack = navigator::pop)
+            else -> ListScreen(screen, store, app, open = navigator::push, onBack = navigator::pop)
         }
     }
 }

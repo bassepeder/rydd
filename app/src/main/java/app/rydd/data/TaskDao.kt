@@ -26,4 +26,19 @@ interface TaskDao {
 
     @Query("DELETE FROM tasks WHERE id = :id")
     suspend fun delete(id: Long)
+
+    @Query("DELETE FROM tasks WHERE id = :id AND TRIM(title) = '' AND TRIM(notes) = ''")
+    suspend fun deleteIfBlank(id: Long)
+
+    @Query("DELETE FROM tasks WHERE TRIM(title) = '' AND TRIM(notes) = ''")
+    suspend fun deleteBlank()
+
+    @Query("UPDATE tasks SET status = 'COMPLETED', completedAt = :at WHERE projectId = :projectId AND status = 'OPEN'")
+    suspend fun completeAllIn(projectId: Long, at: Instant)
+
+    @Query("DELETE FROM tasks WHERE projectId = :projectId")
+    suspend fun deleteAllIn(projectId: Long)
+
+    @Query("DELETE FROM tasks WHERE areaId = :areaId OR projectId IN (SELECT id FROM projects WHERE areaId = :areaId)")
+    suspend fun deleteAllInArea(areaId: Long)
 }

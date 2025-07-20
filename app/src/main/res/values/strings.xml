@@ -20,4 +20,16 @@
     <string name="day_tomorrow">Tomorrow</string>
 
     <string name="task_untitled">New To-Do</string>
+    <string name="project_untitled">New Project</string>
+    <string name="area_untitled">New Area</string>
+    <string name="notes_placeholder">Notes</string>
+
+    <string name="action_new_task">New To-Do</string>
+    <string name="action_new_project">New Project</string>
+    <string name="action_new_area">New Area</string>
+    <string name="action_complete_project">Complete Project</string>
+    <string name="action_delete_project">Delete Project</string>
+    <string name="action_delete_area">Delete Area</string>
+    <string name="empty_project">Tap + to add the first to-do.</string>
+    <string name="empty_area">Add to-dos or projects with +.</string>
 </resources>

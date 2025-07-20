@@ -1,0 +1,19 @@
+package app.rydd.data
+
+data class Snapshot(
+    val tasks: List<Task>,
+    val projects: List<Project>,
+    val areas: List<Area>,
+    val progress: Map<Long, Progress>,
+) {
+    val projectsById = projects.associateBy { it.id }
+    val areasById = areas.associateBy { it.id }
+
+    // The list a to-do belongs to, as shown under its title in Today and friends.
+    fun parentTitle(task: Task): String? =
+        task.projectId?.let { projectsById[it]?.title } ?: task.areaId?.let { areasById[it]?.title }
+
+    companion object {
+        val Empty = Snapshot(emptyList(), emptyList(), emptyList(), emptyMap())
+    }
+}
