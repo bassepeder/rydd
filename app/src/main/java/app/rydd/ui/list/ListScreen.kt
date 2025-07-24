@@ -62,6 +62,11 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
     val project = (screen as? Screen.Project)?.let { s.projectsById[it.id] }
     val area = (screen as? Screen.Area)?.let { s.areasById[it.id] }
 
+    // Completed or deleted while open.
+    if (snapshot != null && ((screen is Screen.Project && project == null) || (screen is Screen.Area && area == null))) {
+        LaunchedEffect(Unit) { onBack() }
+    }
+
     val sections = when (screen) {
         Screen.Inbox -> Lists.inbox(s)
         Screen.Today -> Lists.today(s, today)
