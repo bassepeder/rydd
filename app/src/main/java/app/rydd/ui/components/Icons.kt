@@ -99,6 +99,7 @@ object RyddIcons {
             fills = listOf("M12 6.5A5.5 5.5 0 0 1 17.5 12H12Z"),
         )
     }
+    val Notes by lazy { icon("M5 6.5H19M5 10.5H19M5 14.5H19M5 18.5H13") }
     val Plus by lazy { icon("M12 5V19M5 12H19") }
     val Close by lazy { icon("M6.5 6.5L17.5 17.5M17.5 6.5L6.5 17.5") }
     val More by lazy {
@@ -112,6 +113,12 @@ object RyddIcons {
     }
     val Back by lazy { icon("M15 5L8 12L15 19") }
     val Check by lazy { icon("M5 12.5L10 17.5L19 7") }
+    val Duplicate by lazy {
+        icon(
+            "M9 10.5A1.5 1.5 0 0 1 10.5 9H18.5A1.5 1.5 0 0 1 20 10.5V18.5A1.5 1.5 0 0 1 18.5 20H10.5A1.5 1.5 0 0 1 9 18.5Z",
+            "M15 9V5.5A1.5 1.5 0 0 0 13.5 4H5.5A1.5 1.5 0 0 0 4 5.5V13.5A1.5 1.5 0 0 0 5.5 15H9",
+        )
+    }
 }
 
 private fun icon(vararg strokes: String, fills: List<String> = emptyList()): ImageVector =

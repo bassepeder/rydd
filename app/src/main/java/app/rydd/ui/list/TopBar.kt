@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
@@ -37,6 +38,7 @@ fun TopBar(
     collapsed: Boolean,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    background: Color = Rydd.colors.canvas,
     actions: @Composable BoxScope.() -> Unit = {},
 ) {
     val colors = Rydd.colors
@@ -45,7 +47,7 @@ fun TopBar(
         modifier
             .fillMaxWidth()
             .drawBehind {
-                drawRect(colors.canvas.copy(alpha = 0.97f))
+                drawRect(background.copy(alpha = 0.97f))
                 if (progress > 0f) {
                     drawLine(
                         colors.separator.copy(alpha = progress),

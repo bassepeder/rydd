@@ -1,0 +1,74 @@
+package app.rydd.ui.list
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import app.rydd.R
+import app.rydd.ui.components.Menu
+import app.rydd.ui.components.MenuItem
+import app.rydd.ui.components.RyddIcons
+import app.rydd.ui.theme.PreviewSurface
+import app.rydd.ui.theme.Rydd
+import app.rydd.ui.theme.ThemePreviews
+
+@Composable
+fun CardToolbar(onDelete: () -> Unit, onDuplicate: () -> Unit) {
+    var more by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .shadow(16.dp, shape, ambientColor = Rydd.colors.scrim, spotColor = Rydd.colors.scrim)
+            .background(Rydd.colors.surface, shape)
+            .navigationBarsPadding()
+            .height(56.dp)
+            .padding(horizontal = 24.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            BarButton(RyddIcons.Trash, onDelete)
+        }
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            BarButton(RyddIcons.More, onClick = { more = true })
+            Menu(
+                expanded = more,
+                onDismiss = { more = false },
+                alignment = Alignment.BottomCenter,
+                offset = IntOffset(0, -150),
+                origin = TransformOrigin(0.5f, 1f),
+                items = listOf(
+                    MenuItem(stringResource(R.string.action_duplicate), RyddIcons.Duplicate, onClick = onDuplicate),
+                ),
+            )
+        }
+    }
+}
+
+@ThemePreviews
+@Composable
+private fun ToolbarsPreview() {
+    PreviewSurface {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            CardToolbar(onDelete = {}, onDuplicate = {})
+        }
+    }
+}

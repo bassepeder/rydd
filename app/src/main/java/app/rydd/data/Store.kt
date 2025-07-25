@@ -45,6 +45,15 @@ class Store(
 
     fun rename(id: Long, title: String) = edit(id) { it.copy(title = title) }
 
+    fun setNotes(id: Long, notes: String) = edit(id) { it.copy(notes = notes) }
+
+    fun duplicate(id: Long) {
+        scope.launch {
+            val task = tasks.get(id) ?: return@launch
+            tasks.insert(task.copy(id = 0, sortOrder = task.sortOrder + 0.001, createdAt = Instant.now()))
+        }
+    }
+
     fun setCompleted(id: Long, completed: Boolean) = edit(id) {
         if (completed) it.copy(status = TaskStatus.COMPLETED, completedAt = Instant.now())
         else it.copy(status = TaskStatus.OPEN, completedAt = null)

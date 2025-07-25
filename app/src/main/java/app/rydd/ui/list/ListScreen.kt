@@ -1,9 +1,24 @@
 package app.rydd.ui.list
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,6 +43,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -51,6 +69,7 @@ import app.rydd.ui.nav.Screen
 import app.rydd.ui.theme.PreviewSurface
 import app.rydd.ui.theme.Rydd
 import app.rydd.ui.theme.ThemePreviews
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -84,7 +103,16 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
         ?: area?.title?.ifEmpty { stringResource(R.string.area_untitled) }
         ?: ""
 
-    var editing by rememberSaveable { mutableStateOf<Long?>(null) }
+    var openId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val dim by animateFloatAsState(if (openId != null) 1f else 0f, tween(260))
+    // No placement animation while the card moves, or the rows below lag behind and slide over it.
+    var cardMoving by remember { mutableStateOf(false) }
+    LaunchedEffect(openId) {
+        cardMoving = true
+        delay(700)
+        cardMoving = false
+    }
+    val placement = if (cardMoving) null else spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold)
     var menu by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
@@ -96,27 +124,29 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
     LaunchedEffect(app.pendingOpen, visibleIds) {
         val id = app.pendingOpen ?: return@LaunchedEffect
         if (id in visibleIds) {
-            editing = id
+            openId = id
             app.pendingOpen = null
         }
     }
 
-    fun stopEditing() {
-        val id = editing ?: return
-        editing = null
+    fun close() {
+        val id = openId ?: return
+        openId = null
         focus.clearFocus()
         store.deleteIfBlank(id)
     }
 
-    val currentEditing by rememberUpdatedState(editing)
+    val currentOpen by rememberUpdatedState(openId)
     DisposableEffect(Unit) {
-        onDispose { currentEditing?.let(store::deleteIfBlank) }
+        onDispose { currentOpen?.let(store::deleteIfBlank) }
     }
+    BackHandler(enabled = openId != null) { close() }
 
+    val colors = Rydd.colors
     Box(
         Modifier
             .fillMaxSize()
-            .background(Rydd.colors.canvas)
+            .drawBehind { drawRect(lerp(colors.canvas, colors.sunken, dim)) }
             .imePadding(),
     ) {
         val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + TopBarHeight
@@ -126,6 +156,7 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
             contentPadding = PaddingValues(top = top, bottom = 140.dp),
         ) {
             item(key = "header") {
+                Box(Modifier.graphicsLayer { alpha = 1f - 0.62f * dim }.clickable(enabled = openId != null, indication = null, interactionSource = null) { close() }) {
                 when {
                     project != null -> ProjectHeader(
                         project = project,
@@ -137,6 +168,7 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                     area != null -> AreaHeader(area, onTitle = { t -> store.editArea(area.id) { it.copy(title = t) } })
                     else -> ListHeader(title, spec.icon, spec.tint())
                 }
+                }
             }
             for (section in sections) {
                 section.header?.let { header ->
@@ -144,10 +176,11 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                         SectionHeaderRow(
                             header = header,
                             today = today,
-                            modifier = Modifier.animateItem(),
-                            onClick = when (header) {
-                                is SectionHeader.ProjectGroup -> ({ open(Screen.Project(header.project.id)) })
-                                is SectionHeader.AreaGroup -> ({ open(Screen.Area(header.area.id)) })
+                            modifier = Modifier.animateItem(placementSpec = placement).graphicsLayer { alpha = 1f - 0.62f * dim },
+                            onClick = when {
+                                openId != null -> ::close
+                                header is SectionHeader.ProjectGroup -> ({ open(Screen.Project(header.project.id)) })
+                                header is SectionHeader.AreaGroup -> ({ open(Screen.Area(header.area.id)) })
                                 else -> null
                             },
                         )
@@ -158,31 +191,40 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                         is Entry.TaskEntry -> TaskRow(
                             task = entry.task,
                             subtitle = entry.subtitle,
-                            editing = editing == entry.task.id,
+                            open = openId == entry.task.id,
+                            dimmed = if (openId == entry.task.id) 0f else dim,
                             dashed = spec.dashed,
                             onToggle = { store.setCompleted(entry.task.id, it) },
-                            onClick = {
-                                stopEditing()
-                                editing = entry.task.id
-                            },
-                            onRename = { store.rename(entry.task.id, it) },
-                            onDoneEditing = ::stopEditing,
-                            modifier = Modifier.animateItem(),
+                            onClick = { if (openId != null) close() else openId = entry.task.id },
+                            onTitle = { store.rename(entry.task.id, it) },
+                            onNotes = { store.setNotes(entry.task.id, it) },
+                            onClose = ::close,
+                            modifier = Modifier.animateItem(placementSpec = placement),
                         )
                         is Entry.ProjectEntry -> ProjectRow(
                             project = entry.project,
                             progress = entry.progress,
-                            onClick = { open(Screen.Project(entry.project.id)) },
-                            modifier = Modifier.animateItem(),
+                            onClick = { if (openId != null) close() else open(Screen.Project(entry.project.id)) },
+                            modifier = Modifier.animateItem(placementSpec = placement).graphicsLayer { alpha = 1f - 0.62f * dim },
                         )
                     }
                 }
             }
             if (sections.all { it.entries.isEmpty() }) {
-                item(key = "empty") { EmptyState(spec, Modifier.animateItem()) }
+                item(key = "empty") { EmptyState(spec, Modifier.animateItem(placementSpec = placement)) }
+            }
+            if (openId != null) {
+                item(key = "dismiss") {
+                    Spacer(
+                        Modifier
+                            .fillParentMaxHeight()
+                            .fillMaxWidth()
+                            .clickable(indication = null, interactionSource = null) { close() },
+                    )
+                }
             }
         }
-        TopBar(title, collapsed, onBack = onBack) {
+        TopBar(title, collapsed, onBack = onBack, background = lerp(colors.canvas, colors.sunken, dim)) {
             val items = when {
                 project != null -> listOf(
                     MenuItem(stringResource(R.string.action_complete_project), RyddIcons.Logbook) {
@@ -207,16 +249,32 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
             }
         }
         val newTask = spec.newTask
-        if (newTask != null) {
-            PlusButton(
-                onClick = {
-                    stopEditing()
-                    scope.launch { app.pendingOpen = store.add(newTask(today)) }
+        AnimatedVisibility(
+            visible = newTask != null && openId == null,
+            enter = scaleIn(spring(dampingRatio = 0.6f, stiffness = 500f)) + fadeIn(),
+            exit = scaleOut(tween(140), targetScale = 0.6f) + fadeOut(tween(140)),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
+                .padding(20.dp),
+        ) {
+            PlusButton(onClick = { scope.launch { app.pendingOpen = store.add(newTask!!(today)) } })
+        }
+        val opened = openId?.let { id -> s.tasks.firstOrNull { it.id == id } }
+        AnimatedVisibility(
+            visible = opened != null,
+            enter = slideInVertically(spring(dampingRatio = 0.9f, stiffness = 500f)) { it } + fadeIn(),
+            exit = slideOutVertically(tween(160)) { it } + fadeOut(tween(160)),
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) {
+            CardToolbar(
+                onDelete = {
+                    val id = openId ?: return@CardToolbar
+                    openId = null
+                    focus.clearFocus()
+                    store.delete(id)
                 },
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .navigationBarsPadding()
-                    .padding(20.dp),
+                onDuplicate = { openId?.let(store::duplicate) },
             )
         }
     }
