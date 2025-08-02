@@ -100,6 +100,11 @@ object RyddIcons {
         )
     }
     val Notes by lazy { icon("M5 6.5H19M5 10.5H19M5 14.5H19M5 18.5H13") }
+    val Deadline by lazy { icon("M6 21V4", "M6 4.5H17.2L15 8.25L17.2 12H6") }
+    val DeadlineFilled by lazy {
+        icon("M6 21V4", fills = listOf("M6 4H17.6Q18.4 4 18 4.7L15.9 8.25L18 11.8Q18.4 12.5 17.6 12.5H6Z"))
+    }
+    val Search by lazy { icon("M17 10.5A6.5 6.5 0 1 1 4 10.5A6.5 6.5 0 1 1 17 10.5Z", "M15.3 15.3L20 20") }
     val Plus by lazy { icon("M12 5V19M5 12H19") }
     val Close by lazy { icon("M6.5 6.5L17.5 17.5M17.5 6.5L6.5 17.5") }
     val More by lazy {

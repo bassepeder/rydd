@@ -8,41 +8,66 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.rydd.R
 import app.rydd.data.Task
 import app.rydd.data.TaskStatus
+import app.rydd.data.When
 import app.rydd.ui.components.CheckState
 import app.rydd.ui.components.Checkbox
 import app.rydd.ui.components.Icon
 import app.rydd.ui.components.InlineField
 import app.rydd.ui.components.RyddIcons
 import app.rydd.ui.components.Text
+import app.rydd.ui.format.dayLabel
+import app.rydd.ui.format.deadlineLabel
+import app.rydd.ui.format.shortDate
 import app.rydd.ui.theme.PreviewSurface
 import app.rydd.ui.theme.Rydd
 import app.rydd.ui.theme.ThemePreviews
 import java.time.LocalDate
 
 private val OpenSpring = spring<Float>(dampingRatio = 0.86f, stiffness = 420f)
+
+class TaskActions(
+    val toggle: (Task, Boolean) -> Unit,
+    val click: (Task) -> Unit,
+    val title: (Task, String) -> Unit,
+    val notes: (Task, String) -> Unit,
+    val close: () -> Unit,
+    val pickWhen: (Task) -> Unit,
+    val pickDeadline: (Task) -> Unit,
+    val schedule: (Task, When?) -> Unit,
+    val deadline: (Task, LocalDate?) -> Unit,
+)
 
 @Composable
 fun TaskRow(
@@ -51,11 +76,9 @@ fun TaskRow(
     open: Boolean,
     dimmed: Float,
     dashed: Boolean,
-    onToggle: (Boolean) -> Unit,
-    onClick: () -> Unit,
-    onTitle: (String) -> Unit,
-    onNotes: (String) -> Unit,
-    onClose: () -> Unit,
+    today: LocalDate,
+    showWhen: Boolean,
+    actions: TaskActions,
     modifier: Modifier = Modifier,
 ) {
     val colors = Rydd.colors
@@ -78,9 +101,9 @@ fun TaskRow(
             }
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
-                indication = if (open) null else androidx.compose.foundation.LocalIndication.current,
+                indication = if (open) null else LocalIndication.current,
                 enabled = !open,
-                onClick = onClick,
+                onClick = { actions.click(task) },
             ),
     ) {
         Row(
@@ -96,35 +119,37 @@ fun TaskRow(
                     TaskStatus.COMPLETED -> CheckState.Checked
                     TaskStatus.CANCELED -> CheckState.Canceled
                 },
-                onToggle = onToggle,
+                onToggle = { actions.toggle(task, it) },
                 dashed = dashed,
             )
             Column(Modifier.weight(1f).padding(vertical = 12.dp)) {
                 if (open) {
                     InlineField(
                         value = task.title,
-                        onValueChange = onTitle,
+                        onValueChange = { actions.title(task, it) },
                         placeholder = stringResource(R.string.task_untitled),
                         style = Rydd.type.body,
                         autoFocus = task.title.isEmpty(),
-                        onDone = onClose,
+                        onDone = actions.close,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 } else {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = task.title.ifEmpty { stringResource(R.string.task_untitled) },
-                            color = if (task.title.isEmpty() || !task.isOpen) colors.inkTertiary else colors.ink,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
-                        if (task.notes.isNotBlank()) {
-                            Icon(RyddIcons.Notes, tint = colors.inkTertiary, size = 14.dp, modifier = Modifier.padding(start = 6.dp))
-                        }
-                    }
+                    ClosedTitle(task, today, showWhen)
                 }
                 if (!subtitle.isNullOrEmpty() && !open) {
                     Text(subtitle, style = Rydd.type.secondary, color = colors.inkTertiary, maxLines = 1)
                 }
+            }
+            val deadline = task.deadline
+            if (deadline != null && !open) {
+                val due = deadline <= today
+                Icon(RyddIcons.DeadlineFilled, tint = if (due) colors.deadline else colors.inkTertiary, size = 12.dp)
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    deadlineLabel(deadline, today),
+                    style = Rydd.type.caption,
+                    color = if (due) colors.deadline else colors.inkTertiary,
+                )
             }
         }
         AnimatedVisibility(
@@ -134,25 +159,146 @@ fun TaskRow(
             exit = shrinkVertically(spring(dampingRatio = 1f, stiffness = 600f), shrinkTowards = Alignment.Top) +
                 fadeOut(tween(100)),
         ) {
-            Column(Modifier.padding(start = 46.dp, end = 20.dp)) {
-                InlineField(
-                    value = task.notes,
-                    onValueChange = onNotes,
-                    placeholder = stringResource(R.string.notes_placeholder),
-                    style = Rydd.type.notes,
+            CardDetails(task, today, actions)
+        }
+    }
+}
+
+@Composable
+private fun ClosedTitle(task: Task, today: LocalDate, showWhen: Boolean) {
+    val colors = Rydd.colors
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (showWhen) {
+            when (val choice = task.whenChoice(today)) {
+                When.Today -> Icon(RyddIcons.Today, tint = colors.today, size = 14.dp, modifier = Modifier.padding(end = 6.dp))
+                When.Evening -> Icon(RyddIcons.Evening, tint = colors.evening, size = 13.dp, modifier = Modifier.padding(end = 6.dp))
+                is When.On -> Text(
+                    dayLabel(choice.date, today),
+                    style = Rydd.type.caption,
                     color = colors.inkSecondary,
-                    singleLine = false,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                    modifier = Modifier
+                        .padding(end = 7.dp)
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(colors.sunken)
+                        .padding(horizontal = 6.dp, vertical = 1.dp),
                 )
-                Spacer(Modifier.height(14.dp))
+                else -> {}
             }
         }
+        Text(
+            text = task.title.ifEmpty { stringResource(R.string.task_untitled) },
+            color = if (task.title.isEmpty() || !task.isOpen) colors.inkTertiary else colors.ink,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        if (task.notes.isNotBlank()) {
+            Icon(RyddIcons.Notes, tint = colors.inkTertiary, size = 14.dp, modifier = Modifier.padding(start = 6.dp))
+        }
+    }
+}
+
+@Composable
+private fun CardDetails(task: Task, today: LocalDate, actions: TaskActions) {
+    val colors = Rydd.colors
+    Column(Modifier.padding(start = 46.dp, end = 14.dp, bottom = 8.dp)) {
+        InlineField(
+            value = task.notes,
+            onValueChange = { actions.notes(task, it) },
+            placeholder = stringResource(R.string.notes_placeholder),
+            style = Rydd.type.notes,
+            color = colors.inkSecondary,
+            singleLine = false,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(end = 6.dp),
+        )
+        val choice = task.whenChoice(today)
+        if (choice != null) {
+            val (icon, tint, label) = when (choice) {
+                When.Today -> Triple(RyddIcons.Today, colors.today, stringResource(R.string.when_today))
+                When.Evening -> Triple(RyddIcons.Evening, colors.evening, stringResource(R.string.when_evening))
+                When.Someday -> Triple(RyddIcons.Someday, colors.someday, stringResource(R.string.when_someday))
+                is When.On -> Triple(RyddIcons.Upcoming, colors.upcoming, dayLabel(choice.date, today))
+            }
+            Attribute(icon, tint, label, onClick = { actions.pickWhen(task) }, onClear = { actions.schedule(task, null) })
+        }
+        val deadline = task.deadline
+        if (deadline != null) {
+            Attribute(
+                icon = RyddIcons.DeadlineFilled,
+                tint = colors.deadline,
+                label = stringResource(R.string.deadline_on, shortDate(deadline, today)),
+                trailing = deadlineLabel(deadline, today),
+                trailingColor = if (deadline <= today) colors.deadline else colors.inkTertiary,
+                onClick = { actions.pickDeadline(task) },
+                onClear = { actions.deadline(task, null) },
+            )
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            if (choice == null) CardButton(RyddIcons.Upcoming) { actions.pickWhen(task) }
+            if (deadline == null) CardButton(RyddIcons.Deadline) { actions.pickDeadline(task) }
+        }
+    }
+}
+
+@Composable
+private fun Attribute(
+    icon: ImageVector,
+    tint: Color,
+    label: String,
+    onClick: () -> Unit,
+    onClear: () -> Unit,
+    trailing: String? = null,
+    trailingColor: Color = Rydd.colors.inkTertiary,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick)
+            .heightIn(min = 38.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, tint = tint, size = 17.dp)
+        Spacer(Modifier.width(10.dp))
+        Text(label, style = Rydd.type.bodyStrong, modifier = Modifier.weight(1f), maxLines = 1)
+        if (trailing != null) Text(trailing, style = Rydd.type.secondary, color = trailingColor)
+        Box(
+            Modifier
+                .size(36.dp)
+                .clip(CircleShape)
+                .clickable(onClick = onClear),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(RyddIcons.Close, tint = Rydd.colors.inkTertiary, size = 15.dp)
+        }
+    }
+}
+
+@Composable
+private fun CardButton(icon: ImageVector, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, tint = Rydd.colors.inkTertiary, size = 20.dp)
     }
 }
 
 @ThemePreviews
 @Composable
 private fun TaskRowPreview() {
+    val actions = TaskActions(
+        toggle = { _, _ -> },
+        click = {},
+        title = { _, _ -> },
+        notes = { _, _ -> },
+        close = {},
+        pickWhen = {},
+        pickDeadline = {},
+        schedule = { _, _ -> },
+        deadline = { _, _ -> },
+    )
     PreviewSurface {
         Column {
             TaskRow(
@@ -161,11 +307,9 @@ private fun TaskRowPreview() {
                 open = false,
                 dimmed = 0f,
                 dashed = false,
-                onToggle = {},
-                onClick = {},
-                onTitle = {},
-                onNotes = {},
-                onClose = {},
+                today = LocalDate.now(),
+                showWhen = false,
+                actions = actions,
             )
             TaskRow(
                 task = Task(id = 2, title = "Call the dentist", notes = "Ask for a morning slot", deadline = LocalDate.now().plusDays(2)),
@@ -173,11 +317,9 @@ private fun TaskRowPreview() {
                 open = false,
                 dimmed = 0f,
                 dashed = false,
-                onToggle = {},
-                onClick = {},
-                onTitle = {},
-                onNotes = {},
-                onClose = {},
+                today = LocalDate.now(),
+                showWhen = false,
+                actions = actions,
             )
             TaskRow(
                 task = Task(id = 3, title = "Book flights to Bergen", status = TaskStatus.COMPLETED),
@@ -185,11 +327,9 @@ private fun TaskRowPreview() {
                 open = false,
                 dimmed = 0f,
                 dashed = false,
-                onToggle = {},
-                onClick = {},
-                onTitle = {},
-                onNotes = {},
-                onClose = {},
+                today = LocalDate.now(),
+                showWhen = false,
+                actions = actions,
             )
         }
     }
@@ -198,6 +338,17 @@ private fun TaskRowPreview() {
 @ThemePreviews
 @Composable
 private fun OpenTaskPreview() {
+    val actions = TaskActions(
+        toggle = { _, _ -> },
+        click = {},
+        title = { _, _ -> },
+        notes = { _, _ -> },
+        close = {},
+        pickWhen = {},
+        pickDeadline = {},
+        schedule = { _, _ -> },
+        deadline = { _, _ -> },
+    )
     PreviewSurface {
         TaskRow(
             task = Task(id = 1, title = "Fix the garden gate", notes = "The bottom hinge is loose. Longer screws from the hardware store."),
@@ -205,11 +356,9 @@ private fun OpenTaskPreview() {
             open = true,
             dimmed = 0f,
             dashed = false,
-            onToggle = {},
-            onClick = {},
-            onTitle = {},
-            onNotes = {},
-            onClose = {},
+            today = LocalDate.now(),
+            showWhen = false,
+            actions = actions,
         )
     }
 }

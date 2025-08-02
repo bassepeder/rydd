@@ -8,7 +8,10 @@ Rydd means "tidy up" in Norwegian.
 
 ## What works so far
 
-- Inbox, Today, Upcoming, Anytime, Someday and the Logbook
+- Inbox, Today with This Evening, Upcoming, Anytime, Someday and the Logbook
+- Projects and areas
+- To-dos that open in place, with notes
+- Dates and deadlines, and typing dates like `fri` or `in 3 days`
 
 ## Building
 

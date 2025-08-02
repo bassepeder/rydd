@@ -47,6 +47,10 @@ class Store(
 
     fun setNotes(id: Long, notes: String) = edit(id) { it.copy(notes = notes) }
 
+    fun schedule(id: Long, choice: When?) = edit(id) { it.scheduled(choice, today.value) }
+
+    fun setDeadline(id: Long, deadline: LocalDate?) = edit(id) { it.copy(deadline = deadline) }
+
     fun duplicate(id: Long) {
         scope.launch {
             val task = tasks.get(id) ?: return@launch

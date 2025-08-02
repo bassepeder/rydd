@@ -27,7 +27,15 @@ data class ListSection(val key: String, val header: SectionHeader?, val entries:
 
 object Lists {
     fun isToday(task: Task, today: LocalDate) =
-        task.start != Start.SOMEDAY && task.startDate?.let { it <= today } == true
+        (task.start != Start.SOMEDAY && task.startDate?.let { it <= today } == true) ||
+            task.deadline?.let { it <= today } == true
+
+    // Falls back to the deadline when there's no start date.
+    private fun upcomingDay(task: Task, today: LocalDate): LocalDate? {
+        if (isToday(task, today)) return null
+        val start = task.startDate?.takeIf { task.start != Start.SOMEDAY && it > today }
+        return start ?: task.deadline?.takeIf { it > today && task.startDate == null }
+    }
 
     private fun Snapshot.open() = tasks.filter { it.isOpen }
 
@@ -48,8 +56,8 @@ object Lists {
     }
 
     fun upcoming(s: Snapshot, today: LocalDate): List<ListSection> =
-        s.open().filter { it.start != Start.SOMEDAY && it.startDate?.isAfter(today) == true }
-            .groupBy { it.startDate!! }
+        s.open().mapNotNull { task -> upcomingDay(task, today)?.let { it to task } }
+            .groupBy({ it.first }, { it.second })
             .toSortedMap()
             .map { (date, items) -> ListSection(date.toString(), SectionHeader.Day(date), s.withParent(items)) }
 

@@ -19,6 +19,26 @@
     <string name="day_today">Today</string>
     <string name="day_tomorrow">Tomorrow</string>
 
+    <string name="when_title">When</string>
+    <string name="when_today">Today</string>
+    <string name="when_evening">This Evening</string>
+    <string name="when_someday">Someday</string>
+    <string name="when_clear">Clear</string>
+    <string name="when_search">Type a date, like fri or in 3 days</string>
+    <string name="when_nothing">No dates match</string>
+    <string name="deadline_title">Deadline</string>
+    <string name="deadline_on">Deadline: %1$s</string>
+    <string name="deadline_today">Due today</string>
+    <string name="deadline_yesterday">Due yesterday</string>
+    <plurals name="deadline_days_left">
+        <item quantity="one">%d day left</item>
+        <item quantity="other">%d days left</item>
+    </plurals>
+    <plurals name="deadline_days_ago">
+        <item quantity="one">%d day ago</item>
+        <item quantity="other">%d days ago</item>
+    </plurals>
+
     <string name="task_untitled">New To-Do</string>
     <string name="project_untitled">New Project</string>
     <string name="area_untitled">New Area</string>

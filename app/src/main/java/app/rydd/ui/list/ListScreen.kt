@@ -58,14 +58,18 @@ import app.rydd.data.Lists
 import app.rydd.data.SectionHeader
 import app.rydd.data.Snapshot
 import app.rydd.data.Store
+import app.rydd.data.When
 import app.rydd.ui.AppState
 import app.rydd.ui.components.Icon
 import app.rydd.ui.components.Menu
 import app.rydd.ui.components.MenuItem
+import app.rydd.ui.components.Overlay
 import app.rydd.ui.components.PlusButton
 import app.rydd.ui.components.RyddIcons
 import app.rydd.ui.components.Text
 import app.rydd.ui.nav.Screen
+import app.rydd.ui.schedule.PickerMode
+import app.rydd.ui.schedule.WhenPicker
 import app.rydd.ui.theme.PreviewSurface
 import app.rydd.ui.theme.Rydd
 import app.rydd.ui.theme.ThemePreviews
@@ -142,6 +146,21 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
     }
     BackHandler(enabled = openId != null) { close() }
 
+    var picker by remember { mutableStateOf<Pair<Long, PickerMode>?>(null) }
+    val actions = remember(store) {
+        TaskActions(
+            toggle = { task, done -> store.setCompleted(task.id, done) },
+            click = { task -> if (openId != null) close() else openId = task.id },
+            title = { task, title -> store.rename(task.id, title) },
+            notes = { task, notes -> store.setNotes(task.id, notes) },
+            close = { close() },
+            pickWhen = { task -> picker = task.id to PickerMode.When },
+            pickDeadline = { task -> picker = task.id to PickerMode.Deadline },
+            schedule = { task, choice -> store.schedule(task.id, choice) },
+            deadline = { task, date -> store.setDeadline(task.id, date) },
+        )
+    }
+
     val colors = Rydd.colors
     Box(
         Modifier
@@ -194,11 +213,9 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                             open = openId == entry.task.id,
                             dimmed = if (openId == entry.task.id) 0f else dim,
                             dashed = spec.dashed,
-                            onToggle = { store.setCompleted(entry.task.id, it) },
-                            onClick = { if (openId != null) close() else openId = entry.task.id },
-                            onTitle = { store.rename(entry.task.id, it) },
-                            onNotes = { store.setNotes(entry.task.id, it) },
-                            onClose = ::close,
+                            today = today,
+                            showWhen = spec.showWhen,
+                            actions = actions,
                             modifier = Modifier.animateItem(placementSpec = placement),
                         )
                         is Entry.ProjectEntry -> ProjectRow(
@@ -275,6 +292,25 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                     store.delete(id)
                 },
                 onDuplicate = { openId?.let(store::duplicate) },
+            )
+        }
+
+        val pickerTask = picker?.let { (id, _) -> s.tasks.firstOrNull { it.id == id } }
+        Overlay(visible = pickerTask != null, onDismiss = { picker = null }) {
+            val (_, mode) = picker ?: return@Overlay
+            val task = pickerTask ?: return@Overlay
+            WhenPicker(
+                mode = mode,
+                current = if (mode == PickerMode.When) task.whenChoice(today) else task.deadline?.let { When.On(it) },
+                today = today,
+                onPick = { choice ->
+                    picker = null
+                    if (mode == PickerMode.When) {
+                        store.schedule(task.id, choice)
+                    } else {
+                        store.setDeadline(task.id, if (choice == When.Today) today else (choice as? When.On)?.date)
+                    }
+                },
             )
         }
     }

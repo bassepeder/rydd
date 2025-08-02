@@ -27,4 +27,21 @@ data class Task(
     val createdAt: Instant = Instant.now(),
 ) {
     val isOpen get() = status == TaskStatus.OPEN
+
+    fun whenChoice(today: LocalDate): When? = when {
+        start == Start.SOMEDAY -> When.Someday
+        startDate == null -> null
+        startDate <= today -> if (evening) When.Evening else When.Today
+        else -> When.On(startDate)
+    }
+
+    fun scheduled(choice: When?, today: LocalDate): Task = when (choice) {
+        When.Today -> copy(start = Start.ANYTIME, startDate = today, evening = false)
+        When.Evening -> copy(start = Start.ANYTIME, startDate = today, evening = true)
+        When.Someday -> copy(start = Start.SOMEDAY, startDate = null, evening = false)
+        is When.On ->
+            if (choice.date <= today) scheduled(When.Today, today)
+            else copy(start = Start.ANYTIME, startDate = choice.date, evening = false)
+        null -> copy(start = Start.ANYTIME, startDate = null, evening = false)
+    }
 }

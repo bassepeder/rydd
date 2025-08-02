@@ -19,6 +19,7 @@ data class ListSpec(
     @StringRes val empty: Int,
     val newTask: ((LocalDate) -> Task)? = null,
     val dashed: Boolean = false,
+    val showWhen: Boolean = true,
 )
 
 fun specFor(screen: Screen): ListSpec = when (screen) {
@@ -28,11 +29,11 @@ fun specFor(screen: Screen): ListSpec = when (screen) {
     )
     Screen.Today -> ListSpec(
         R.string.list_today, RyddIcons.Today, { Rydd.colors.today }, R.string.empty_today,
-        { Task(start = Start.ANYTIME, startDate = it) },
+        { Task(start = Start.ANYTIME, startDate = it) }, showWhen = false,
     )
     Screen.Upcoming -> ListSpec(
         R.string.list_upcoming, RyddIcons.Upcoming, { Rydd.colors.upcoming }, R.string.empty_upcoming,
-        { Task(start = Start.ANYTIME, startDate = it.plusDays(1)) },
+        { Task(start = Start.ANYTIME, startDate = it.plusDays(1)) }, showWhen = false,
     )
     Screen.Anytime -> ListSpec(
         R.string.list_anytime, RyddIcons.Anytime, { Rydd.colors.anytime }, R.string.empty_anytime,
@@ -42,7 +43,9 @@ fun specFor(screen: Screen): ListSpec = when (screen) {
         R.string.list_someday, RyddIcons.Someday, { Rydd.colors.someday }, R.string.empty_someday,
         { Task(start = Start.SOMEDAY) }, dashed = true,
     )
-    Screen.Logbook -> ListSpec(R.string.list_logbook, RyddIcons.Logbook, { Rydd.colors.logbook }, R.string.empty_logbook)
+    Screen.Logbook -> ListSpec(
+        R.string.list_logbook, RyddIcons.Logbook, { Rydd.colors.logbook }, R.string.empty_logbook, showWhen = false,
+    )
     is Screen.Project -> ListSpec(
         null, RyddIcons.Project, { Rydd.colors.accent }, R.string.empty_project,
         { Task(start = Start.ANYTIME, projectId = screen.id) },
