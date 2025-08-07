@@ -82,7 +82,9 @@ fun TaskRow(
     modifier: Modifier = Modifier,
 ) {
     val colors = Rydd.colors
-    val progress by animateFloatAsState(if (open) 1f else 0f, OpenSpring)
+    val spring by animateFloatAsState(if (open) 1f else 0f, OpenSpring)
+    // The spring overshoots, and a negative corner radius crashes.
+    val progress = spring.coerceIn(0f, 1f)
     Column(
         modifier
             .fillMaxWidth()
