@@ -75,6 +75,11 @@ fun SectionHeaderRow(
                     maxLines = 1,
                 )
             }
+            is SectionHeader.LoggedDay -> Text(
+                if (header.date == today) stringResource(R.string.day_today) else stringResource(R.string.day_yesterday),
+                style = Rydd.type.section,
+            )
+            is SectionHeader.LoggedMonth -> Text(monthName(header.month, today), style = Rydd.type.section)
         }
         Spacer(Modifier.height(6.dp))
         Spacer(Modifier.fillMaxWidth().height(1.dp).background(Rydd.colors.separator))
@@ -86,6 +91,13 @@ fun dayName(date: LocalDate, today: LocalDate): String = when (date) {
     today -> stringResource(R.string.day_today)
     today.plusDays(1) -> stringResource(R.string.day_tomorrow)
     else -> date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())
+}
+
+@Composable
+private fun monthName(month: LocalDate, today: LocalDate): String {
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val name = month.month.getDisplayName(TextStyle.FULL_STANDALONE, locale)
+    return if (month.year == today.year) name else "$name ${month.year}"
 }
 
 @ThemePreviews

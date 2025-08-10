@@ -35,6 +35,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -58,6 +59,7 @@ import app.rydd.data.Lists
 import app.rydd.data.SectionHeader
 import app.rydd.data.Snapshot
 import app.rydd.data.Store
+import app.rydd.data.TaskStatus
 import app.rydd.data.When
 import app.rydd.ui.AppState
 import app.rydd.ui.components.Icon
@@ -67,6 +69,7 @@ import app.rydd.ui.components.Overlay
 import app.rydd.ui.components.PlusButton
 import app.rydd.ui.components.RyddIcons
 import app.rydd.ui.components.Text
+import app.rydd.ui.components.rememberHaptics
 import app.rydd.ui.nav.Screen
 import app.rydd.ui.schedule.PickerMode
 import app.rydd.ui.schedule.WhenPicker
@@ -74,14 +77,25 @@ import app.rydd.ui.theme.PreviewSurface
 import app.rydd.ui.theme.Rydd
 import app.rydd.ui.theme.ThemePreviews
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import java.time.ZoneId
+
+private const val LingerMillis = 1600L
+private const val LeaveMillis = 320L
 
 @Composable
 fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Unit, onBack: () -> Unit) {
     val spec = remember(screen) { specFor(screen) }
     val snapshot by store.snapshot.collectAsStateWithLifecycle()
     val today by store.today.collectAsStateWithLifecycle()
-    val s = snapshot ?: Snapshot.Empty
+    val kept = remember { mutableStateListOf<Long>() }
+    val leaving = remember { mutableStateListOf<Long>() }
+    val keptSet = kept.toSet()
+    val s = remember(snapshot, keptSet) { (snapshot ?: Snapshot.Empty).copy(kept = keptSet) }
+    val logged by (if (screen == Screen.Logbook) store.logged else remember { MutableStateFlow(emptyList()) })
+        .collectAsStateWithLifecycle()
+    val haptics = rememberHaptics()
     val project = (screen as? Screen.Project)?.let { s.projectsById[it.id] }
     val area = (screen as? Screen.Area)?.let { s.areasById[it.id] }
 
@@ -96,7 +110,7 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
         Screen.Upcoming -> Lists.upcoming(s, today)
         Screen.Anytime -> Lists.anytime(s, today)
         Screen.Someday -> Lists.someday(s)
-        Screen.Logbook -> Lists.logbook(s)
+        Screen.Logbook -> Lists.logbook(s, logged, today, ZoneId.systemDefault())
         is Screen.Project -> Lists.project(s, screen.id)
         is Screen.Area -> Lists.area(s, screen.id)
         Screen.Home -> emptyList()
@@ -116,7 +130,7 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
         delay(700)
         cardMoving = false
     }
-    val placement = if (cardMoving) null else spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold)
+    val placement = if (cardMoving || leaving.isNotEmpty()) null else spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold)
     var menu by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
@@ -149,7 +163,31 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
     var picker by remember { mutableStateOf<Pair<Long, PickerMode>?>(null) }
     val actions = remember(store) {
         TaskActions(
-            toggle = { task, done -> store.setCompleted(task.id, done) },
+            toggle = { task, done ->
+                if (done) {
+                    haptics.confirm()
+                    if (openId == task.id) close()
+                    store.setStatus(task.id, TaskStatus.COMPLETED)
+                    if (screen != Screen.Logbook) {
+                        kept += task.id
+                        scope.launch {
+                            delay(LingerMillis)
+                            if (task.id !in kept) return@launch
+                            leaving += task.id
+                            delay(LeaveMillis)
+                            kept -= task.id
+                            leaving -= task.id
+                        }
+                    }
+                } else {
+                    kept -= task.id
+                    store.setStatus(task.id, TaskStatus.OPEN)
+                }
+            },
+            setStatus = { task, status ->
+                if (status != TaskStatus.OPEN) haptics.confirm()
+                store.setStatus(task.id, status)
+            },
             click = { task -> if (openId != null) close() else openId = task.id },
             title = { task, title -> store.rename(task.id, title) },
             notes = { task, notes -> store.setNotes(task.id, notes) },
@@ -215,6 +253,7 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                             dashed = spec.dashed,
                             today = today,
                             showWhen = spec.showWhen,
+                            leaving = entry.task.id in leaving,
                             actions = actions,
                             modifier = Modifier.animateItem(placementSpec = placement),
                         )

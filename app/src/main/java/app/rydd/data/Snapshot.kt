@@ -5,6 +5,8 @@ data class Snapshot(
     val projects: List<Project>,
     val areas: List<Area>,
     val progress: Map<Long, Progress>,
+    // Just ticked off, still shown so the check can be seen and undone.
+    val kept: Set<Long> = emptySet(),
 ) {
     val projectsById = projects.associateBy { it.id }
     val areasById = areas.associateBy { it.id }

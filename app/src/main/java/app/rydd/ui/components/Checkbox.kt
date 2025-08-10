@@ -5,13 +5,13 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -48,6 +48,7 @@ fun Checkbox(
     size: Dp = 20.dp,
     dashed: Boolean = false,
     color: Color = Rydd.colors.accent,
+    onLongPress: (() -> Unit)? = null,
 ) {
     val colors = Rydd.colors
     val fill = remember { Animatable(if (state == CheckState.Open) 0f else 1f) }
@@ -71,12 +72,12 @@ fun Checkbox(
     Box(
         modifier = modifier
             .size(size + 24.dp)
-            .toggleable(
-                value = state != CheckState.Open,
+            .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 role = Role.Checkbox,
-                onValueChange = onToggle,
+                onLongClick = onLongPress,
+                onClick = { onToggle(state == CheckState.Open) },
             ),
         contentAlignment = Alignment.Center,
     ) {

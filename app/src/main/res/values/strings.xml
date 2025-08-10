@@ -18,6 +18,7 @@
     <string name="section_evening">This Evening</string>
     <string name="day_today">Today</string>
     <string name="day_tomorrow">Tomorrow</string>
+    <string name="day_yesterday">Yesterday</string>
 
     <string name="when_title">When</string>
     <string name="when_today">Today</string>
@@ -45,6 +46,9 @@
     <string name="notes_placeholder">Notes</string>
 
     <string name="action_duplicate">Duplicate</string>
+    <string name="action_complete">Complete</string>
+    <string name="action_cancel_task">Cancel</string>
+    <string name="action_reopen">Mark as Open</string>
     <string name="action_new_task">New To-Do</string>
     <string name="action_new_project">New Project</string>
     <string name="action_new_area">New Area</string>

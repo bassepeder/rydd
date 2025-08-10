@@ -1,12 +1,15 @@
 package app.rydd.data
 
 import java.time.LocalDate
+import java.time.ZoneId
 
 sealed interface SectionHeader {
     data object Evening : SectionHeader
     data class Day(val date: LocalDate) : SectionHeader
     data class ProjectGroup(val project: Project, val progress: Float) : SectionHeader
     data class AreaGroup(val area: Area) : SectionHeader
+    data class LoggedDay(val date: LocalDate) : SectionHeader
+    data class LoggedMonth(val month: LocalDate) : SectionHeader
 }
 
 sealed interface Entry {
@@ -37,7 +40,7 @@ object Lists {
         return start ?: task.deadline?.takeIf { it > today && task.startDate == null }
     }
 
-    private fun Snapshot.open() = tasks.filter { it.isOpen }
+    private fun Snapshot.open() = tasks.filter { it.isOpen || it.id in kept }
 
     private fun Snapshot.withParent(tasks: List<Task>) = tasks.map { Entry.TaskEntry(it, parentTitle(it)) }
 
@@ -76,8 +79,17 @@ object Lists {
         return sections + ListSection("someday-projects", null, projects.map { projectEntry(s, it) })
     }
 
-    fun logbook(s: Snapshot): List<ListSection> =
-        listOf(ListSection("all", null, s.withParent(s.tasks.filter { !it.isOpen }.sortedByDescending { it.completedAt })))
+    fun logbook(s: Snapshot, logged: List<Task>, today: LocalDate, zone: ZoneId): List<ListSection> =
+        logged.groupBy { task ->
+            val day = task.completedAt?.atZone(zone)?.toLocalDate() ?: today
+            when {
+                day >= today.minusDays(1) -> day
+                else -> day.withDayOfMonth(1)
+            }
+        }.map { (day, tasks) ->
+            val header = if (day >= today.minusDays(1)) SectionHeader.LoggedDay(day) else SectionHeader.LoggedMonth(day)
+            ListSection("log-$day", header, s.withParent(tasks))
+        }
 
     fun project(s: Snapshot, id: Long): List<ListSection> =
         single(s.open().filter { it.projectId == id })

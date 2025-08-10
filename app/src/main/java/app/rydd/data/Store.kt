@@ -31,6 +31,9 @@ class Store(
         Snapshot(tasks, projects, areas, progress.associateBy { it.projectId })
     }.stateIn(scope, SharingStarted.Eagerly, null)
 
+    val logged: StateFlow<List<Task>> = tasks.observeLogged(limit = 1000)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     val today: StateFlow<LocalDate> = flow {
         while (true) {
             emit(LocalDate.now())
@@ -58,9 +61,8 @@ class Store(
         }
     }
 
-    fun setCompleted(id: Long, completed: Boolean) = edit(id) {
-        if (completed) it.copy(status = TaskStatus.COMPLETED, completedAt = Instant.now())
-        else it.copy(status = TaskStatus.OPEN, completedAt = null)
+    fun setStatus(id: Long, status: TaskStatus) = edit(id) {
+        it.copy(status = status, completedAt = if (status == TaskStatus.OPEN) null else Instant.now())
     }
 
     fun delete(id: Long) {

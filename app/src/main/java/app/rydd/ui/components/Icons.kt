@@ -124,6 +124,7 @@ object RyddIcons {
             "M15 9V5.5A1.5 1.5 0 0 0 13.5 4H5.5A1.5 1.5 0 0 0 4 5.5V13.5A1.5 1.5 0 0 0 5.5 15H9",
         )
     }
+    val Undo by lazy { icon("M9 6.5L5 10.5L9 14.5", "M5 10.5H14A5 5 0 0 1 14 20.5H11") }
 }
 
 private fun icon(vararg strokes: String, fills: List<String> = emptyList()): ImageVector =

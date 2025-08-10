@@ -1,6 +1,8 @@
 package app.rydd.ui.list
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -26,16 +28,21 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.rydd.R
 import app.rydd.data.Task
@@ -45,6 +52,8 @@ import app.rydd.ui.components.CheckState
 import app.rydd.ui.components.Checkbox
 import app.rydd.ui.components.Icon
 import app.rydd.ui.components.InlineField
+import app.rydd.ui.components.Menu
+import app.rydd.ui.components.MenuItem
 import app.rydd.ui.components.RyddIcons
 import app.rydd.ui.components.Text
 import app.rydd.ui.format.dayLabel
@@ -59,6 +68,7 @@ private val OpenSpring = spring<Float>(dampingRatio = 0.86f, stiffness = 420f)
 
 class TaskActions(
     val toggle: (Task, Boolean) -> Unit,
+    val setStatus: (Task, TaskStatus) -> Unit,
     val click: (Task) -> Unit,
     val title: (Task, String) -> Unit,
     val notes: (Task, String) -> Unit,
@@ -78,15 +88,37 @@ fun TaskRow(
     dashed: Boolean,
     today: LocalDate,
     showWhen: Boolean,
+    leaving: Boolean,
     actions: TaskActions,
     modifier: Modifier = Modifier,
+) {
+    AnimatedVisibility(
+        visible = !leaving,
+        enter = EnterTransition.None,
+        exit = shrinkVertically(tween(300), shrinkTowards = Alignment.Top) + fadeOut(tween(200)),
+        modifier = modifier,
+    ) {
+        TaskRowContent(task, subtitle, open, dimmed, dashed, today, showWhen, actions)
+    }
+}
+
+@Composable
+private fun TaskRowContent(
+    task: Task,
+    subtitle: String?,
+    open: Boolean,
+    dimmed: Float,
+    dashed: Boolean,
+    today: LocalDate,
+    showWhen: Boolean,
+    actions: TaskActions,
 ) {
     val colors = Rydd.colors
     val spring by animateFloatAsState(if (open) 1f else 0f, OpenSpring)
     // The spring overshoots, and a negative corner radius crashes.
     val progress = spring.coerceIn(0f, 1f)
     Column(
-        modifier
+        Modifier
             .fillMaxWidth()
             .padding(horizontal = (10 * progress).dp, vertical = (10 * progress).dp)
             .graphicsLayer {
@@ -115,15 +147,37 @@ fun TaskRow(
                 .padding(start = (6 - 4 * progress).dp, end = 20.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Checkbox(
-                state = when (task.status) {
-                    TaskStatus.OPEN -> CheckState.Open
-                    TaskStatus.COMPLETED -> CheckState.Checked
-                    TaskStatus.CANCELED -> CheckState.Canceled
-                },
-                onToggle = { actions.toggle(task, it) },
-                dashed = dashed,
-            )
+            Box {
+                var statusMenu by remember { mutableStateOf(false) }
+                Checkbox(
+                    state = when (task.status) {
+                        TaskStatus.OPEN -> CheckState.Open
+                        TaskStatus.COMPLETED -> CheckState.Checked
+                        TaskStatus.CANCELED -> CheckState.Canceled
+                    },
+                    onToggle = { actions.toggle(task, it) },
+                    dashed = dashed,
+                    onLongPress = { statusMenu = true },
+                )
+                Menu(
+                    expanded = statusMenu,
+                    onDismiss = { statusMenu = false },
+                    alignment = Alignment.TopStart,
+                    offset = IntOffset(0, 120),
+                    origin = TransformOrigin(0f, 0f),
+                    items = buildList {
+                        if (task.status != TaskStatus.COMPLETED) {
+                            add(MenuItem(stringResource(R.string.action_complete), RyddIcons.Check) { actions.setStatus(task, TaskStatus.COMPLETED) })
+                        }
+                        if (task.status != TaskStatus.CANCELED) {
+                            add(MenuItem(stringResource(R.string.action_cancel_task), RyddIcons.Close) { actions.setStatus(task, TaskStatus.CANCELED) })
+                        }
+                        if (task.status != TaskStatus.OPEN) {
+                            add(MenuItem(stringResource(R.string.action_reopen), RyddIcons.Undo) { actions.setStatus(task, TaskStatus.OPEN) })
+                        }
+                    },
+                )
+            }
             Column(Modifier.weight(1f).padding(vertical = 12.dp)) {
                 if (open) {
                     InlineField(
@@ -187,9 +241,14 @@ private fun ClosedTitle(task: Task, today: LocalDate, showWhen: Boolean) {
                 else -> {}
             }
         }
+        val faded by animateColorAsState(
+            if (task.title.isEmpty() || !task.isOpen) colors.inkTertiary else colors.ink,
+            tween(220),
+        )
         Text(
             text = task.title.ifEmpty { stringResource(R.string.task_untitled) },
-            color = if (task.title.isEmpty() || !task.isOpen) colors.inkTertiary else colors.ink,
+            color = faded,
+            textDecoration = if (task.status == TaskStatus.CANCELED) TextDecoration.LineThrough else null,
             modifier = Modifier.weight(1f, fill = false),
         )
         if (task.notes.isNotBlank()) {
@@ -292,6 +351,7 @@ private fun CardButton(icon: ImageVector, onClick: () -> Unit) {
 private fun TaskRowPreview() {
     val actions = TaskActions(
         toggle = { _, _ -> },
+        setStatus = { _, _ -> },
         click = {},
         title = { _, _ -> },
         notes = { _, _ -> },
@@ -311,6 +371,7 @@ private fun TaskRowPreview() {
                 dashed = false,
                 today = LocalDate.now(),
                 showWhen = false,
+                leaving = false,
                 actions = actions,
             )
             TaskRow(
@@ -321,6 +382,7 @@ private fun TaskRowPreview() {
                 dashed = false,
                 today = LocalDate.now(),
                 showWhen = false,
+                leaving = false,
                 actions = actions,
             )
             TaskRow(
@@ -331,6 +393,7 @@ private fun TaskRowPreview() {
                 dashed = false,
                 today = LocalDate.now(),
                 showWhen = false,
+                leaving = false,
                 actions = actions,
             )
         }
@@ -342,6 +405,7 @@ private fun TaskRowPreview() {
 private fun OpenTaskPreview() {
     val actions = TaskActions(
         toggle = { _, _ -> },
+        setStatus = { _, _ -> },
         click = {},
         title = { _, _ -> },
         notes = { _, _ -> },
@@ -360,6 +424,7 @@ private fun OpenTaskPreview() {
             dashed = false,
             today = LocalDate.now(),
             showWhen = false,
+            leaving = false,
             actions = actions,
         )
     }
