@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.rydd.R
@@ -75,6 +76,12 @@ fun SectionHeaderRow(
                     maxLines = 1,
                 )
             }
+            is SectionHeader.RestOfMonth -> Text(
+                stringResource(R.string.upcoming_rest_of, monthName(header.month, today, withYear = false)),
+                style = Rydd.type.dayNumber,
+            )
+            is SectionHeader.Month -> Text(monthName(header.month, today, withYear = false), style = Rydd.type.dayNumber)
+            is SectionHeader.Year -> Text(header.year.toString(), style = Rydd.type.dayNumber)
             is SectionHeader.LoggedDay -> Text(
                 if (header.date == today) stringResource(R.string.day_today) else stringResource(R.string.day_yesterday),
                 style = Rydd.type.section,
@@ -94,10 +101,10 @@ fun dayName(date: LocalDate, today: LocalDate): String = when (date) {
 }
 
 @Composable
-private fun monthName(month: LocalDate, today: LocalDate): String {
-    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+private fun monthName(month: LocalDate, today: LocalDate, withYear: Boolean = true): String {
+    val locale = LocalConfiguration.current.locales[0]
     val name = month.month.getDisplayName(TextStyle.FULL_STANDALONE, locale)
-    return if (month.year == today.year) name else "$name ${month.year}"
+    return if (month.year == today.year || !withYear) name else "$name ${month.year}"
 }
 
 @ThemePreviews

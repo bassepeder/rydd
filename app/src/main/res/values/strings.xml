@@ -19,6 +19,7 @@
     <string name="day_today">Today</string>
     <string name="day_tomorrow">Tomorrow</string>
     <string name="day_yesterday">Yesterday</string>
+    <string name="upcoming_rest_of">Rest of %1$s</string>
 
     <string name="when_title">When</string>
     <string name="when_today">Today</string>

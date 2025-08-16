@@ -59,6 +59,7 @@ import app.rydd.ui.components.Text
 import app.rydd.ui.format.dayLabel
 import app.rydd.ui.format.deadlineLabel
 import app.rydd.ui.format.shortDate
+import app.rydd.ui.format.tagLabel
 import app.rydd.ui.theme.PreviewSurface
 import app.rydd.ui.theme.Rydd
 import app.rydd.ui.theme.ThemePreviews
@@ -229,7 +230,7 @@ private fun ClosedTitle(task: Task, today: LocalDate, showWhen: Boolean) {
                 When.Today -> Icon(RyddIcons.Today, tint = colors.today, size = 14.dp, modifier = Modifier.padding(end = 6.dp))
                 When.Evening -> Icon(RyddIcons.Evening, tint = colors.evening, size = 13.dp, modifier = Modifier.padding(end = 6.dp))
                 is When.On -> Text(
-                    dayLabel(choice.date, today),
+                    tagLabel(choice.date, today),
                     style = Rydd.type.caption,
                     color = colors.inkSecondary,
                     modifier = Modifier

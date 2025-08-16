@@ -47,7 +47,7 @@ fun TopBar(
         modifier
             .fillMaxWidth()
             .drawBehind {
-                drawRect(background.copy(alpha = 0.97f))
+                drawRect(background)
                 if (progress > 0f) {
                     drawLine(
                         colors.separator.copy(alpha = progress),

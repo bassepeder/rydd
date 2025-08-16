@@ -252,7 +252,7 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                             dimmed = if (openId == entry.task.id) 0f else dim,
                             dashed = spec.dashed,
                             today = today,
-                            showWhen = spec.showWhen,
+                            showWhen = spec.showWhen || section.showDates,
                             leaving = entry.task.id in leaving,
                             actions = actions,
                             modifier = Modifier.animateItem(placementSpec = placement),
@@ -266,7 +266,7 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                     }
                 }
             }
-            if (sections.all { it.entries.isEmpty() }) {
+            if (sections.all { it.entries.isEmpty() } && screen != Screen.Upcoming) {
                 item(key = "empty") { EmptyState(spec, Modifier.animateItem(placementSpec = placement)) }
             }
             if (openId != null) {

@@ -8,6 +8,9 @@ sealed interface SectionHeader {
     data class Day(val date: LocalDate) : SectionHeader
     data class ProjectGroup(val project: Project, val progress: Float) : SectionHeader
     data class AreaGroup(val area: Area) : SectionHeader
+    data class RestOfMonth(val month: LocalDate) : SectionHeader
+    data class Month(val month: LocalDate) : SectionHeader
+    data class Year(val year: Int) : SectionHeader
     data class LoggedDay(val date: LocalDate) : SectionHeader
     data class LoggedMonth(val month: LocalDate) : SectionHeader
 }
@@ -24,7 +27,12 @@ sealed interface Entry {
     }
 }
 
-data class ListSection(val key: String, val header: SectionHeader?, val entries: List<Entry>) {
+data class ListSection(
+    val key: String,
+    val header: SectionHeader?,
+    val entries: List<Entry>,
+    val showDates: Boolean = false,
+) {
     val tasks get() = entries.filterIsInstance<Entry.TaskEntry>().map { it.task }
 }
 
@@ -58,11 +66,31 @@ object Lists {
         ).filter { it.entries.isNotEmpty() || it.header == null }
     }
 
-    fun upcoming(s: Snapshot, today: LocalDate): List<ListSection> =
-        s.open().mapNotNull { task -> upcomingDay(task, today)?.let { it to task } }
+    fun upcoming(s: Snapshot, today: LocalDate): List<ListSection> {
+        val byDay = s.open()
+            .mapNotNull { task -> upcomingDay(task, today)?.let { it to task } }
             .groupBy({ it.first }, { it.second })
             .toSortedMap()
-            .map { (date, items) -> ListSection(date.toString(), SectionHeader.Day(date), s.withParent(items)) }
+        val sections = mutableListOf<ListSection>()
+        for (offset in 1L..7L) {
+            val day = today.plusDays(offset)
+            sections += ListSection(day.toString(), SectionHeader.Day(day), s.withParent(byDay[day].orEmpty()))
+        }
+        val weekEnd = today.plusDays(7)
+        val horizon = today.withDayOfMonth(1).plusMonths(12)
+        byDay.filterKeys { it > weekEnd }.entries
+            .groupBy { (day, _) ->
+                when {
+                    day >= horizon -> SectionHeader.Year(day.year)
+                    day.year == weekEnd.year && day.month == weekEnd.month -> SectionHeader.RestOfMonth(day.withDayOfMonth(1))
+                    else -> SectionHeader.Month(day.withDayOfMonth(1))
+                }
+            }
+            .forEach { (header, days) ->
+                sections += ListSection(header.toString(), header, s.withParent(days.flatMap { it.value }), showDates = true)
+            }
+        return sections
+    }
 
     fun anytime(s: Snapshot, today: LocalDate): List<ListSection> {
         val tasks = s.open().filter {

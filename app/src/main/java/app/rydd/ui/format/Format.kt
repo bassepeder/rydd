@@ -34,6 +34,16 @@ fun dayLabel(date: LocalDate, today: LocalDate): String {
     }
 }
 
+// Leave the year off unless it's most of a year away.
+@Composable
+@ReadOnlyComposable
+fun tagLabel(date: LocalDate, today: LocalDate): String {
+    val days = ChronoUnit.DAYS.between(today, date)
+    if (days in 0..6) return dayLabel(date, today)
+    val skeleton = if (date.year == today.year || days < 300) "MMMd" else "MMMdy"
+    return DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale(), skeleton), locale()).format(date)
+}
+
 @Composable
 @ReadOnlyComposable
 fun deadlineLabel(deadline: LocalDate, today: LocalDate): String {
