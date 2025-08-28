@@ -1,5 +1,6 @@
 package app.rydd.ui.components
 
+import android.os.Build
 import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.compose.runtime.Composable
@@ -8,6 +9,9 @@ import androidx.compose.ui.platform.LocalView
 
 class Haptics(private val view: View) {
     fun confirm() = view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+    fun tick() = view.performHapticFeedback(
+        if (Build.VERSION.SDK_INT >= 34) HapticFeedbackConstants.SEGMENT_TICK else HapticFeedbackConstants.CLOCK_TICK,
+    )
 }
 
 @Composable

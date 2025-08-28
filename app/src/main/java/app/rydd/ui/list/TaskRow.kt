@@ -6,9 +6,11 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -38,6 +40,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -78,6 +81,7 @@ class TaskActions(
     val pickDeadline: (Task) -> Unit,
     val schedule: (Task, When?) -> Unit,
     val deadline: (Task, LocalDate?) -> Unit,
+    val select: (Task) -> Unit,
 )
 
 @Composable
@@ -90,6 +94,8 @@ fun TaskRow(
     today: LocalDate,
     showWhen: Boolean,
     leaving: Boolean,
+    selection: Boolean?,
+    swipeEnabled: Boolean,
     actions: TaskActions,
     modifier: Modifier = Modifier,
 ) {
@@ -99,7 +105,13 @@ fun TaskRow(
         exit = shrinkVertically(tween(300), shrinkTowards = Alignment.Top) + fadeOut(tween(200)),
         modifier = modifier,
     ) {
-        TaskRowContent(task, subtitle, open, dimmed, dashed, today, showWhen, actions)
+        SwipeRow(
+            enabled = swipeEnabled && !open && task.isOpen,
+            onSwipeRight = { actions.pickWhen(task) },
+            onSwipeLeft = { actions.select(task) },
+        ) {
+            TaskRowContent(task, subtitle, open, dimmed, dashed, today, showWhen, selection, actions)
+        }
     }
 }
 
@@ -112,10 +124,12 @@ private fun TaskRowContent(
     dashed: Boolean,
     today: LocalDate,
     showWhen: Boolean,
+    selection: Boolean?,
     actions: TaskActions,
 ) {
     val colors = Rydd.colors
     val spring by animateFloatAsState(if (open) 1f else 0f, OpenSpring)
+    val highlight by animateFloatAsState(if (selection == true) 1f else 0f, tween(160))
     // The spring overshoots, and a negative corner radius crashes.
     val progress = spring.coerceIn(0f, 1f)
     Column(
@@ -130,6 +144,7 @@ private fun TaskRowContent(
                 spotShadowColor = colors.scrim
             }
             .drawBehind {
+                if (highlight > 0f) drawRect(colors.accentSoft, alpha = highlight)
                 if (progress > 0f) {
                     drawRoundRect(colors.surface, cornerRadius = CornerRadius((14 * progress).dp.toPx()), alpha = progress)
                 }
@@ -207,6 +222,13 @@ private fun TaskRowContent(
                     style = Rydd.type.caption,
                     color = if (due) colors.deadline else colors.inkTertiary,
                 )
+            }
+            AnimatedVisibility(
+                visible = selection != null,
+                enter = fadeIn(tween(160)) + expandHorizontally(spring(stiffness = 700f)),
+                exit = fadeOut(tween(120)) + shrinkHorizontally(tween(160)),
+            ) {
+                SelectionMark(selection == true, Modifier.padding(start = 12.dp))
             }
         }
         AnimatedVisibility(
@@ -347,6 +369,26 @@ private fun CardButton(icon: ImageVector, onClick: () -> Unit) {
     }
 }
 
+@Composable
+private fun SelectionMark(selected: Boolean, modifier: Modifier = Modifier) {
+    val colors = Rydd.colors
+    val fill by animateFloatAsState(if (selected) 1f else 0f, spring(dampingRatio = 0.55f, stiffness = 800f))
+    Box(
+        modifier
+            .size(22.dp)
+            .drawBehind {
+                val radius = size.minDimension / 2
+                if (fill < 1f) {
+                    drawCircle(colors.checkbox, radius - 0.8.dp.toPx(), style = Stroke(1.6.dp.toPx()))
+                }
+                if (fill > 0f) drawCircle(colors.accent, radius * fill.coerceIn(0f, 1.1f))
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (selected) Icon(RyddIcons.Check, tint = colors.onAccent, size = 14.dp)
+    }
+}
+
 @ThemePreviews
 @Composable
 private fun TaskRowPreview() {
@@ -361,6 +403,7 @@ private fun TaskRowPreview() {
         pickDeadline = {},
         schedule = { _, _ -> },
         deadline = { _, _ -> },
+        select = {},
     )
     PreviewSurface {
         Column {
@@ -373,6 +416,8 @@ private fun TaskRowPreview() {
                 today = LocalDate.now(),
                 showWhen = false,
                 leaving = false,
+                selection = null,
+                swipeEnabled = false,
                 actions = actions,
             )
             TaskRow(
@@ -384,6 +429,8 @@ private fun TaskRowPreview() {
                 today = LocalDate.now(),
                 showWhen = false,
                 leaving = false,
+                selection = null,
+                swipeEnabled = false,
                 actions = actions,
             )
             TaskRow(
@@ -395,6 +442,8 @@ private fun TaskRowPreview() {
                 today = LocalDate.now(),
                 showWhen = false,
                 leaving = false,
+                selection = null,
+                swipeEnabled = false,
                 actions = actions,
             )
         }
@@ -415,6 +464,7 @@ private fun OpenTaskPreview() {
         pickDeadline = {},
         schedule = { _, _ -> },
         deadline = { _, _ -> },
+        select = {},
     )
     PreviewSurface {
         TaskRow(
@@ -426,6 +476,8 @@ private fun OpenTaskPreview() {
             today = LocalDate.now(),
             showWhen = false,
             leaving = false,
+            selection = null,
+            swipeEnabled = false,
             actions = actions,
         )
     }

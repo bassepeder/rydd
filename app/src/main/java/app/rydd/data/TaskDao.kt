@@ -21,11 +21,20 @@ interface TaskDao {
     @Query("SELECT MIN(sortOrder) FROM tasks")
     suspend fun minSortOrder(): Double?
 
+    @Query("SELECT * FROM tasks WHERE id IN (:ids)")
+    suspend fun getAll(ids: List<Long>): List<Task>
+
     @Insert
     suspend fun insert(task: Task): Long
 
     @Update
     suspend fun update(task: Task)
+
+    @Update
+    suspend fun updateAll(tasks: List<Task>)
+
+    @Query("DELETE FROM tasks WHERE id IN (:ids)")
+    suspend fun deleteAll(ids: List<Long>)
 
     @Query("DELETE FROM tasks WHERE id = :id")
     suspend fun delete(id: Long)

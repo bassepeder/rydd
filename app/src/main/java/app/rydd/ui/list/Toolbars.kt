@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -26,6 +27,7 @@ import app.rydd.R
 import app.rydd.ui.components.Menu
 import app.rydd.ui.components.MenuItem
 import app.rydd.ui.components.RyddIcons
+import app.rydd.ui.components.Text
 import app.rydd.ui.theme.PreviewSurface
 import app.rydd.ui.theme.Rydd
 import app.rydd.ui.theme.ThemePreviews
@@ -63,12 +65,69 @@ fun CardToolbar(onDelete: () -> Unit, onDuplicate: () -> Unit) {
     }
 }
 
+@Composable
+fun SelectionToolbar(
+    count: Int,
+    onClear: () -> Unit,
+    onWhen: () -> Unit,
+    onDeadline: () -> Unit,
+    onComplete: () -> Unit,
+    onDuplicate: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    var more by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .shadow(16.dp, shape, ambientColor = Rydd.colors.scrim, spotColor = Rydd.colors.scrim)
+            .background(Rydd.colors.surface, shape)
+            .navigationBarsPadding()
+            .height(56.dp)
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BarButton(RyddIcons.Close, onClear)
+        Text(
+            pluralStringResource(R.plurals.selection_count, count, count),
+            style = Rydd.type.bodyStrong,
+            modifier = Modifier.weight(1f).padding(start = 4.dp),
+        )
+        BarButton(RyddIcons.Upcoming, onWhen)
+        BarButton(RyddIcons.Trash, onDelete)
+        Box {
+            BarButton(RyddIcons.More, onClick = { more = true })
+            Menu(
+                expanded = more,
+                onDismiss = { more = false },
+                alignment = Alignment.BottomEnd,
+                offset = IntOffset(0, -150),
+                origin = TransformOrigin(1f, 1f),
+                items = listOf(
+                    MenuItem(stringResource(R.string.action_complete), RyddIcons.Check, onClick = onComplete),
+                    MenuItem(stringResource(R.string.action_deadline), RyddIcons.Deadline, onClick = onDeadline),
+                    MenuItem(stringResource(R.string.action_duplicate), RyddIcons.Duplicate, onClick = onDuplicate),
+                ),
+            )
+        }
+    }
+}
+
 @ThemePreviews
 @Composable
 private fun ToolbarsPreview() {
     PreviewSurface {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             CardToolbar(onDelete = {}, onDuplicate = {})
+            SelectionToolbar(
+                count = 3,
+                onClear = {},
+                onWhen = {},
+                onDeadline = {},
+                onComplete = {},
+                onDuplicate = {},
+                onDelete = {},
+            )
         }
     }
 }

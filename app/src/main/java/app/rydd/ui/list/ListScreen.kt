@@ -81,6 +81,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import java.time.ZoneId
 
+private data class Picker(val ids: List<Long>, val mode: PickerMode)
+
 private const val LingerMillis = 1600L
 private const val LeaveMillis = 320L
 
@@ -160,7 +162,29 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
     }
     BackHandler(enabled = openId != null) { close() }
 
-    var picker by remember { mutableStateOf<Pair<Long, PickerMode>?>(null) }
+    val selected = remember { mutableStateListOf<Long>() }
+    val selecting = selected.isNotEmpty()
+    BackHandler(enabled = selecting && openId == null) { selected.clear() }
+    LaunchedEffect(visibleIds) { selected.retainAll(visibleIds.toSet()) }
+    fun toggleSelected(id: Long) {
+        haptics.tick()
+        if (id in selected) selected -= id else selected += id
+    }
+
+    fun linger(ids: List<Long>) {
+        if (screen == Screen.Logbook) return
+        kept += ids
+        scope.launch {
+            delay(LingerMillis)
+            val still = ids.filter { it in kept }
+            leaving += still
+            delay(LeaveMillis)
+            kept -= still.toSet()
+            leaving -= still.toSet()
+        }
+    }
+
+    var picker by remember { mutableStateOf<Picker?>(null) }
     val actions = remember(store) {
         TaskActions(
             toggle = { task, done ->
@@ -168,17 +192,7 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                     haptics.confirm()
                     if (openId == task.id) close()
                     store.setStatus(task.id, TaskStatus.COMPLETED)
-                    if (screen != Screen.Logbook) {
-                        kept += task.id
-                        scope.launch {
-                            delay(LingerMillis)
-                            if (task.id !in kept) return@launch
-                            leaving += task.id
-                            delay(LeaveMillis)
-                            kept -= task.id
-                            leaving -= task.id
-                        }
-                    }
+                    linger(listOf(task.id))
                 } else {
                     kept -= task.id
                     store.setStatus(task.id, TaskStatus.OPEN)
@@ -188,14 +202,21 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                 if (status != TaskStatus.OPEN) haptics.confirm()
                 store.setStatus(task.id, status)
             },
-            click = { task -> if (openId != null) close() else openId = task.id },
+            click = { task ->
+                when {
+                    selected.isNotEmpty() -> toggleSelected(task.id)
+                    openId != null -> close()
+                    else -> openId = task.id
+                }
+            },
             title = { task, title -> store.rename(task.id, title) },
             notes = { task, notes -> store.setNotes(task.id, notes) },
             close = { close() },
-            pickWhen = { task -> picker = task.id to PickerMode.When },
-            pickDeadline = { task -> picker = task.id to PickerMode.Deadline },
-            schedule = { task, choice -> store.schedule(task.id, choice) },
-            deadline = { task, date -> store.setDeadline(task.id, date) },
+            pickWhen = { task -> picker = Picker(listOf(task.id), PickerMode.When) },
+            pickDeadline = { task -> picker = Picker(listOf(task.id), PickerMode.Deadline) },
+            schedule = { task, choice -> store.schedule(listOf(task.id), choice) },
+            deadline = { task, date -> store.setDeadline(listOf(task.id), date) },
+            select = { task -> toggleSelected(task.id) },
         )
     }
 
@@ -254,6 +275,8 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                             today = today,
                             showWhen = spec.showWhen || section.showDates,
                             leaving = entry.task.id in leaving,
+                            selection = if (selecting) entry.task.id in selected else null,
+                            swipeEnabled = openId == null,
                             actions = actions,
                             modifier = Modifier.animateItem(placementSpec = placement),
                         )
@@ -306,7 +329,7 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
         }
         val newTask = spec.newTask
         AnimatedVisibility(
-            visible = newTask != null && openId == null,
+            visible = newTask != null && openId == null && !selecting,
             enter = scaleIn(spring(dampingRatio = 0.6f, stiffness = 500f)) + fadeIn(),
             exit = scaleOut(tween(140), targetScale = 0.6f) + fadeOut(tween(140)),
             modifier = Modifier
@@ -330,24 +353,56 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                     focus.clearFocus()
                     store.delete(id)
                 },
-                onDuplicate = { openId?.let(store::duplicate) },
+                onDuplicate = { openId?.let { store.duplicate(listOf(it)) } },
             )
         }
 
-        val pickerTask = picker?.let { (id, _) -> s.tasks.firstOrNull { it.id == id } }
-        Overlay(visible = pickerTask != null, onDismiss = { picker = null }) {
-            val (_, mode) = picker ?: return@Overlay
-            val task = pickerTask ?: return@Overlay
+        AnimatedVisibility(
+            visible = selecting && openId == null,
+            enter = slideInVertically(spring(dampingRatio = 0.9f, stiffness = 500f)) { it } + fadeIn(),
+            exit = slideOutVertically(tween(160)) { it } + fadeOut(tween(160)),
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) {
+            val ids = selected.toList()
+            SelectionToolbar(
+                count = selected.size,
+                onClear = { selected.clear() },
+                onWhen = { picker = Picker(ids, PickerMode.When) },
+                onDeadline = { picker = Picker(ids, PickerMode.Deadline) },
+                onComplete = {
+                    haptics.confirm()
+                    store.setStatus(ids, TaskStatus.COMPLETED)
+                    linger(ids)
+                    selected.clear()
+                },
+                onDuplicate = { store.duplicate(ids) },
+                onDelete = {
+                    store.delete(ids)
+                    selected.clear()
+                },
+            )
+        }
+
+        val pickerTasks = picker?.ids?.mapNotNull { id -> s.tasks.firstOrNull { it.id == id } }.orEmpty()
+        Overlay(visible = pickerTasks.isNotEmpty(), onDismiss = { picker = null }) {
+            val mode = picker?.mode ?: return@Overlay
+            val single = pickerTasks.singleOrNull()
             WhenPicker(
                 mode = mode,
-                current = if (mode == PickerMode.When) task.whenChoice(today) else task.deadline?.let { When.On(it) },
+                current = when {
+                    single == null -> null
+                    mode == PickerMode.When -> single.whenChoice(today)
+                    else -> single.deadline?.let { When.On(it) }
+                },
                 today = today,
                 onPick = { choice ->
+                    val ids = pickerTasks.map { it.id }
                     picker = null
+                    selected.clear()
                     if (mode == PickerMode.When) {
-                        store.schedule(task.id, choice)
+                        store.schedule(ids, choice)
                     } else {
-                        store.setDeadline(task.id, if (choice == When.Today) today else (choice as? When.On)?.date)
+                        store.setDeadline(ids, if (choice == When.Today) today else (choice as? When.On)?.date)
                     }
                 },
             )

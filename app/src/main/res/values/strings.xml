@@ -47,6 +47,12 @@
     <string name="notes_placeholder">Notes</string>
 
     <string name="action_duplicate">Duplicate</string>
+    <string name="action_deadline">Deadline</string>
+    <string name="action_delete">Delete</string>
+    <plurals name="selection_count">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
     <string name="action_complete">Complete</string>
     <string name="action_cancel_task">Cancel</string>
     <string name="action_reopen">Mark as Open</string>

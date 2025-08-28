@@ -50,14 +50,23 @@ class Store(
 
     fun setNotes(id: Long, notes: String) = edit(id) { it.copy(notes = notes) }
 
-    fun schedule(id: Long, choice: When?) = edit(id) { it.scheduled(choice, today.value) }
+    fun schedule(ids: List<Long>, choice: When?) = editAll(ids) { it.scheduled(choice, today.value) }
 
-    fun setDeadline(id: Long, deadline: LocalDate?) = edit(id) { it.copy(deadline = deadline) }
+    fun setDeadline(ids: List<Long>, deadline: LocalDate?) = editAll(ids) { it.copy(deadline = deadline) }
 
-    fun duplicate(id: Long) {
+    fun setStatus(ids: List<Long>, status: TaskStatus) = editAll(ids) {
+        it.copy(status = status, completedAt = if (status == TaskStatus.OPEN) null else Instant.now())
+    }
+
+    fun delete(ids: List<Long>) {
+        scope.launch { tasks.deleteAll(ids) }
+    }
+
+    fun duplicate(ids: List<Long>) {
         scope.launch {
-            val task = tasks.get(id) ?: return@launch
-            tasks.insert(task.copy(id = 0, sortOrder = task.sortOrder + 0.001, createdAt = Instant.now()))
+            for (task in tasks.getAll(ids)) {
+                tasks.insert(task.copy(id = 0, sortOrder = task.sortOrder + 0.001, createdAt = Instant.now()))
+            }
         }
     }
 
@@ -125,6 +134,10 @@ class Store(
                 areas.delete(id)
             }
         }
+    }
+
+    private fun editAll(ids: List<Long>, change: (Task) -> Task) {
+        scope.launch { tasks.updateAll(tasks.getAll(ids).map(change)) }
     }
 
     private fun edit(id: Long, change: (Task) -> Task) {
