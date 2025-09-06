@@ -24,6 +24,7 @@ data class Task(
     val status: TaskStatus = TaskStatus.OPEN,
     val completedAt: Instant? = null,
     val sortOrder: Double = 0.0,
+    val todayOrder: Double = 0.0,
     val createdAt: Instant = Instant.now(),
 ) {
     val isOpen get() = status == TaskStatus.OPEN

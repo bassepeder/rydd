@@ -15,6 +15,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -30,6 +31,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -42,23 +44,28 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.rydd.R
 import app.rydd.data.Entry
 import app.rydd.data.Lists
 import app.rydd.data.SectionHeader
 import app.rydd.data.Snapshot
+import app.rydd.data.Start
 import app.rydd.data.Store
+import app.rydd.data.Task
 import app.rydd.data.TaskStatus
 import app.rydd.data.When
 import app.rydd.ui.AppState
@@ -184,6 +191,59 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
         }
     }
 
+    val reorder = remember(listState) {
+        ReorderState(listState) { from, to ->
+            from.key == to.key || screen == Screen.Today || (screen == Screen.Upcoming && to.header is SectionHeader.Day)
+        }
+    }
+    reorder.onMoved = { haptics.tick() }
+    val rows = reorder.rows ?: rowsOf(sections)
+    val density = LocalDensity.current
+    LaunchedEffect(reorder.dragging) {
+        if (reorder.dragging == null) return@LaunchedEffect
+        val edge = with(density) { 90.dp.toPx() }
+        while (reorder.dragging != null) {
+            val info = listState.layoutInfo
+            val y = reorder.pointerY
+            val top = info.beforeContentPadding.toFloat()
+            val bottom = info.viewportSize.height.toFloat()
+            val speed = when {
+                y < top + edge -> -((top + edge - y) / edge).coerceIn(0.2f, 1f) * 22f
+                y > bottom - edge -> ((y - (bottom - edge)) / edge).coerceIn(0.2f, 1f) * 22f
+                else -> 0f
+            }
+            if (speed != 0f) {
+                listState.scrollBy(speed)
+                reorder.drag(0f, y)
+            }
+            withFrameNanos {}
+        }
+    }
+
+    fun applyDrop(drop: Drop) {
+        val task = (rows.firstOrNull { it.key == drop.taskKey } as? ListRow.Item)?.entry?.let { it as? Entry.TaskEntry }?.task
+            ?: return
+        val inToday = screen == Screen.Today
+        fun orderOf(t: Task) = if (inToday) t.todayOrder else t.sortOrder
+        val above = drop.above?.task?.let(::orderOf)
+        val below = drop.below?.task?.let(::orderOf)
+        val order = when {
+            above != null && below != null -> (above + below) / 2
+            above != null -> above + 1
+            below != null -> below - 1
+            else -> orderOf(task)
+        }
+        val header = drop.section.header
+        store.move(task.id, order, inToday) { t ->
+            when {
+                screen == Screen.Today -> t.copy(evening = header == SectionHeader.Evening)
+                screen == Screen.Upcoming && header is SectionHeader.Day && header.date != t.startDate ->
+                    t.copy(start = Start.ANYTIME, startDate = header.date, evening = false)
+                else -> t
+            }
+        }
+    }
+
     var picker by remember { mutableStateOf<Picker?>(null) }
     val actions = remember(store) {
         TaskActions(
@@ -230,7 +290,18 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
         val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + TopBarHeight
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .reorderable(
+                    state = reorder,
+                    rows = { rowsOf(sections) to sections.firstOrNull() },
+                    enabled = screen != Screen.Logbook && openId == null && !selecting,
+                    onStart = { haptics.lift() },
+                    onDrop = { drop ->
+                        haptics.drop()
+                        applyDrop(drop)
+                    },
+                ),
             contentPadding = PaddingValues(top = top, bottom = 140.dp),
         ) {
             item(key = "header") {
@@ -248,24 +319,39 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                 }
                 }
             }
-            for (section in sections) {
-                section.header?.let { header ->
-                    item(key = "h-${section.key}") {
-                        SectionHeaderRow(
-                            header = header,
-                            today = today,
-                            modifier = Modifier.animateItem(placementSpec = placement).graphicsLayer { alpha = 1f - 0.62f * dim },
-                            onClick = when {
-                                openId != null -> ::close
-                                header is SectionHeader.ProjectGroup -> ({ open(Screen.Project(header.project.id)) })
-                                header is SectionHeader.AreaGroup -> ({ open(Screen.Area(header.area.id)) })
-                                else -> null
-                            },
-                        )
-                    }
-                }
-                items(section.entries, key = { it.key }) { entry ->
-                    when (entry) {
+            items(rows, key = { it.key }) { row ->
+                val dragged = row.key == reorder.dragging
+                val rowModifier = Modifier
+                    .animateItem(placementSpec = if (dragged) null else placement)
+                    .then(
+                        if (dragged) {
+                            Modifier
+                                .zIndex(1f)
+                                .graphicsLayer {
+                                    translationY = reorder.draggingOffset
+                                    scaleX = 1.02f
+                                    scaleY = 1.02f
+                                    shadowElevation = 14.dp.toPx()
+                                    shape = RoundedCornerShape(10.dp)
+                                    clip = true
+                                }
+                                .background(colors.surface)
+                        } else {
+                            Modifier
+                        },
+                    )
+                when (row) {
+                    is ListRow.Header -> SectionHeaderRow(
+                        header = row.section.header!!,
+                        today = today,
+                        modifier = rowModifier.graphicsLayer { alpha = 1f - 0.62f * dim },
+                        onClick = when (val header = row.section.header) {
+                            is SectionHeader.ProjectGroup -> ({ if (openId != null) close() else open(Screen.Project(header.project.id)) })
+                            is SectionHeader.AreaGroup -> ({ if (openId != null) close() else open(Screen.Area(header.area.id)) })
+                            else -> if (openId != null) ::close else null
+                        },
+                    )
+                    is ListRow.Item -> when (val entry = row.entry) {
                         is Entry.TaskEntry -> TaskRow(
                             task = entry.task,
                             subtitle = entry.subtitle,
@@ -273,18 +359,18 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                             dimmed = if (openId == entry.task.id) 0f else dim,
                             dashed = spec.dashed,
                             today = today,
-                            showWhen = spec.showWhen || section.showDates,
+                            showWhen = spec.showWhen || row.section.showDates,
                             leaving = entry.task.id in leaving,
                             selection = if (selecting) entry.task.id in selected else null,
-                            swipeEnabled = openId == null,
+                            swipeEnabled = openId == null && reorder.dragging == null,
                             actions = actions,
-                            modifier = Modifier.animateItem(placementSpec = placement),
+                            modifier = rowModifier,
                         )
                         is Entry.ProjectEntry -> ProjectRow(
                             project = entry.project,
                             progress = entry.progress,
                             onClick = { if (openId != null) close() else open(Screen.Project(entry.project.id)) },
-                            modifier = Modifier.animateItem(placementSpec = placement).graphicsLayer { alpha = 1f - 0.62f * dim },
+                            modifier = rowModifier.graphicsLayer { alpha = 1f - 0.62f * dim },
                         )
                     }
                 }

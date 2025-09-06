@@ -21,6 +21,9 @@ interface TaskDao {
     @Query("SELECT MIN(sortOrder) FROM tasks")
     suspend fun minSortOrder(): Double?
 
+    @Query("SELECT MIN(todayOrder) FROM tasks WHERE status = 'OPEN'")
+    suspend fun minTodayOrder(): Double?
+
     @Query("SELECT * FROM tasks WHERE id IN (:ids)")
     suspend fun getAll(ids: List<Long>): List<Task>
 

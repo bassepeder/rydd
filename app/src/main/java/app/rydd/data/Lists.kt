@@ -59,7 +59,7 @@ object Lists {
         single(s.open().filter { it.start == Start.INBOX && it.projectId == null && it.areaId == null })
 
     fun today(s: Snapshot, today: LocalDate): List<ListSection> {
-        val open = s.open().filter { isToday(it, today) }
+        val open = s.open().filter { isToday(it, today) }.sortedBy { it.todayOrder }
         return listOf(
             ListSection("today", null, s.withParent(open.filterNot { it.evening })),
             ListSection("evening", SectionHeader.Evening, s.withParent(open.filter { it.evening })),

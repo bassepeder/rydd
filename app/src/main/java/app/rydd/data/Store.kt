@@ -43,14 +43,33 @@ class Store(
 
     suspend fun add(task: Task): Long {
         val first = tasks.minSortOrder() ?: 0.0
-        return tasks.insert(task.copy(sortOrder = first - 1))
+        val firstToday = tasks.minTodayOrder() ?: 0.0
+        return tasks.insert(task.copy(sortOrder = first - 1, todayOrder = firstToday - 1))
     }
 
     fun rename(id: Long, title: String) = edit(id) { it.copy(title = title) }
 
     fun setNotes(id: Long, notes: String) = edit(id) { it.copy(notes = notes) }
 
-    fun schedule(ids: List<Long>, choice: When?) = editAll(ids) { it.scheduled(choice, today.value) }
+    // Newly scheduled for today goes to the top.
+    fun schedule(ids: List<Long>, choice: When?) {
+        scope.launch {
+            val top = (tasks.minTodayOrder() ?: 0.0) - 1
+            val day = today.value
+            tasks.updateAll(
+                tasks.getAll(ids).mapIndexed { i, task ->
+                    val next = task.scheduled(choice, day)
+                    val movedIntoToday = next.whenChoice(day) != task.whenChoice(day) &&
+                        (choice == When.Today || choice == When.Evening)
+                    if (movedIntoToday) next.copy(todayOrder = top - ids.size + i) else next
+                },
+            )
+        }
+    }
+
+    fun move(id: Long, order: Double, inToday: Boolean, change: (Task) -> Task = { it }) = edit(id) {
+        change(if (inToday) it.copy(todayOrder = order) else it.copy(sortOrder = order))
+    }
 
     fun setDeadline(ids: List<Long>, deadline: LocalDate?) = editAll(ids) { it.copy(deadline = deadline) }
 
