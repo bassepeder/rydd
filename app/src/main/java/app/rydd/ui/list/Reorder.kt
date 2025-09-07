@@ -149,8 +149,9 @@ fun Modifier.reorderable(
     if (!enabled) return@pointerInput
     detectDragGesturesAfterLongPress(
         onDragStart = { offset ->
+            // Long press on the checkbox opens its status menu.
             val (source, first) = rows()
-            if (state.start(source, first, offset)) onStart()
+            if (offset.x > 56f * density && state.start(source, first, offset)) onStart()
         },
         onDrag = { change, amount ->
             if (state.dragging != null) {
