@@ -118,8 +118,12 @@ class ReorderState(
             }
             return null
         }
-        rows = null
         return Drop(key, section, neighbour(-1), neighbour(1))
+    }
+
+    // Wait for the list to reload after a drop, or the row flickers back for a frame.
+    fun settle() {
+        if (dragging == null) rows = null
     }
 
     fun cancel() {

@@ -197,6 +197,7 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
         }
     }
     reorder.onMoved = { haptics.tick() }
+    LaunchedEffect(snapshot) { reorder.settle() }
     val rows = reorder.rows ?: rowsOf(sections)
     val density = LocalDensity.current
     LaunchedEffect(reorder.dragging) {
