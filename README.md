@@ -12,6 +12,7 @@ Rydd means "tidy up" in Norwegian.
 - Projects and areas
 - To-dos that open in place, with notes
 - Dates and deadlines, and typing dates like `fri` or `in 3 days`
+- Swipe to schedule or select, press and hold to reorder, and drag the plus button to place a new to-do
 
 ## Building
 

@@ -48,8 +48,11 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
@@ -60,6 +63,7 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.rydd.R
 import app.rydd.data.Entry
+import app.rydd.data.ListSection
 import app.rydd.data.Lists
 import app.rydd.data.SectionHeader
 import app.rydd.data.Snapshot
@@ -74,6 +78,7 @@ import app.rydd.ui.components.Menu
 import app.rydd.ui.components.MenuItem
 import app.rydd.ui.components.Overlay
 import app.rydd.ui.components.PlusButton
+import app.rydd.ui.components.PlusDrag
 import app.rydd.ui.components.RyddIcons
 import app.rydd.ui.components.Text
 import app.rydd.ui.components.rememberHaptics
@@ -198,14 +203,20 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
     }
     reorder.onMoved = { haptics.tick() }
     LaunchedEffect(snapshot) { reorder.settle() }
-    val rows = reorder.rows ?: rowsOf(sections)
+    val plusDrop = remember(listState) { PlusDropState(listState) }
+    val baseRows = reorder.rows ?: rowsOf(sections)
+    val rows = plusDrop.gap?.let { index ->
+        val section = sectionFor(baseRows, index, sections.firstOrNull()) ?: return@let null
+        baseRows.toMutableList().apply { add(index.coerceIn(0, size), ListRow.Gap(section)) }
+    } ?: baseRows
+    var quickEntry by rememberSaveable { mutableStateOf(false) }
     val density = LocalDensity.current
-    LaunchedEffect(reorder.dragging) {
-        if (reorder.dragging == null) return@LaunchedEffect
+    LaunchedEffect(reorder.dragging, plusDrop.active) {
+        if (reorder.dragging == null && !plusDrop.active) return@LaunchedEffect
         val edge = with(density) { 90.dp.toPx() }
-        while (reorder.dragging != null) {
+        while (reorder.dragging != null || plusDrop.active) {
             val info = listState.layoutInfo
-            val y = reorder.pointerY
+            val y = if (plusDrop.active) plusDrop.pointerY else reorder.pointerY
             val top = info.beforeContentPadding.toFloat()
             val bottom = info.viewportSize.height.toFloat()
             val speed = when {
@@ -215,7 +226,7 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
             }
             if (speed != 0f) {
                 listState.scrollBy(speed)
-                reorder.drag(0f, y)
+                if (reorder.dragging != null) reorder.drag(0f, y)
             }
             withFrameNanos {}
         }
@@ -243,6 +254,67 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                 else -> t
             }
         }
+    }
+
+    fun allowsNew(section: ListSection): Boolean = when (screen) {
+        Screen.Upcoming -> section.header is SectionHeader.Day
+        Screen.Logbook -> false
+        Screen.Someday -> section.key != "someday-projects"
+        is Screen.Area -> section.key == "tasks"
+        else -> true
+    }
+
+    fun templateFor(section: ListSection): Task? = when (screen) {
+        Screen.Today -> Task(start = Start.ANYTIME, startDate = today, evening = section.header == SectionHeader.Evening)
+        Screen.Upcoming -> (section.header as? SectionHeader.Day)?.let { Task(start = Start.ANYTIME, startDate = it.date) }
+        Screen.Anytime, Screen.Someday -> {
+            val start = if (screen == Screen.Someday) Start.SOMEDAY else Start.ANYTIME
+            when (val header = section.header) {
+                is SectionHeader.ProjectGroup -> Task(start = start, projectId = header.project.id)
+                is SectionHeader.AreaGroup -> Task(start = start, areaId = header.area.id)
+                else -> Task(start = start)
+            }
+        }
+        else -> spec.newTask?.invoke(today)
+    }
+
+    val plusDrag = object : PlusDrag {
+        override fun start(at: Offset) {
+            plusDrop.active = true
+            plusDrop.update(at, baseRows, sections.firstOrNull(), ::allowsNew)
+        }
+
+        override fun move(at: Offset) {
+            if (plusDrop.update(at, baseRows, sections.firstOrNull(), ::allowsNew)) haptics.tick()
+        }
+
+        override fun end(at: Offset) {
+            val index = plusDrop.gap
+            val inbox = plusDrop.overInbox
+            plusDrop.reset()
+            if (inbox) {
+                haptics.drop()
+                quickEntry = true
+                return
+            }
+            index ?: return
+            val section = sectionFor(baseRows, index, sections.firstOrNull()) ?: return
+            val template = templateFor(section) ?: return
+            val inToday = screen == Screen.Today
+            fun orderOf(t: Task) = if (inToday) t.todayOrder else t.sortOrder
+            val above = neighbourTask(baseRows, index, -1)?.task?.let(::orderOf)
+            val below = neighbourTask(baseRows, index - 1, 1)?.task?.let(::orderOf)
+            val order = when {
+                above != null && below != null -> (above + below) / 2
+                above != null -> above + 1
+                below != null -> below - 1
+                else -> 0.0
+            }
+            haptics.drop()
+            scope.launch { app.pendingOpen = store.insertAt(template, order, inToday) }
+        }
+
+        override fun cancel() = plusDrop.reset()
     }
 
     var picker by remember { mutableStateOf<Picker?>(null) }
@@ -293,6 +365,7 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
+                .onGloballyPositioned { plusDrop.listTop = it.boundsInRoot().top }
                 .reorderable(
                     state = reorder,
                     rows = { rowsOf(sections) to sections.firstOrNull() },
@@ -342,6 +415,7 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                         },
                     )
                 when (row) {
+                    is ListRow.Gap -> GapRow(rowModifier)
                     is ListRow.Header -> SectionHeaderRow(
                         header = row.section.header!!,
                         today = today,
@@ -424,7 +498,28 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                 .navigationBarsPadding()
                 .padding(20.dp),
         ) {
-            PlusButton(onClick = { scope.launch { app.pendingOpen = store.add(newTask!!(today)) } })
+            PlusButton(
+                onClick = { scope.launch { app.pendingOpen = store.add(newTask!!(today)) } },
+                drag = plusDrag,
+            )
+        }
+        AnimatedVisibility(
+            visible = plusDrop.active,
+            enter = scaleIn(spring(dampingRatio = 0.6f, stiffness = 600f), initialScale = 0.5f) + fadeIn(),
+            exit = scaleOut(tween(160), targetScale = 0.6f) + fadeOut(tween(160)),
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .navigationBarsPadding()
+                .padding(20.dp),
+        ) {
+            InboxTarget(
+                highlighted = plusDrop.overInbox,
+                modifier = Modifier.onGloballyPositioned {
+                    val bounds = it.boundsInRoot()
+                    plusDrop.inboxCenter = bounds.center
+                    plusDrop.inboxRadius = bounds.width
+                },
+            )
         }
         val opened = openId?.let { id -> s.tasks.firstOrNull { it.id == id } }
         AnimatedVisibility(
@@ -468,6 +563,13 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                     selected.clear()
                 },
             )
+        }
+
+        Overlay(visible = quickEntry, onDismiss = { quickEntry = false }) {
+            QuickEntry(onSave = { title, notes ->
+                quickEntry = false
+                if (title.isNotBlank()) scope.launch { store.add(Task(start = Start.INBOX, title = title.trim(), notes = notes)) }
+            })
         }
 
         val pickerTasks = picker?.ids?.mapNotNull { id -> s.tasks.firstOrNull { it.id == id } }.orEmpty()

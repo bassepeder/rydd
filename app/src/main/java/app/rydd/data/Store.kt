@@ -47,6 +47,15 @@ class Store(
         return tasks.insert(task.copy(sortOrder = first - 1, todayOrder = firstToday - 1))
     }
 
+    suspend fun insertAt(task: Task, order: Double, inToday: Boolean): Long {
+        val placed = if (inToday) {
+            task.copy(todayOrder = order, sortOrder = (tasks.minSortOrder() ?: 0.0) - 1)
+        } else {
+            task.copy(sortOrder = order, todayOrder = (tasks.minTodayOrder() ?: 0.0) - 1)
+        }
+        return tasks.insert(placed)
+    }
+
     fun rename(id: Long, title: String) = edit(id) { it.copy(title = title) }
 
     fun setNotes(id: Long, notes: String) = edit(id) { it.copy(notes = notes) }

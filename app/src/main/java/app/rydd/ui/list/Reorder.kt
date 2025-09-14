@@ -24,6 +24,34 @@ sealed interface ListRow {
     data class Item(override val section: ListSection, val entry: Entry) : ListRow {
         override val key get() = entry.key
     }
+
+    data class Gap(override val section: ListSection) : ListRow {
+        override val key get() = "gap"
+    }
+}
+
+// Rows above the first header belong to the first section, if it has none.
+fun sectionFor(rows: List<ListRow>, index: Int, first: ListSection?): ListSection? {
+    for (i in index - 1 downTo 0) {
+        when (val row = rows[i]) {
+            is ListRow.Header -> return row.section
+            is ListRow.Item, is ListRow.Gap -> if (row.section.header == null) return row.section
+        }
+    }
+    return first?.takeIf { it.header == null }
+}
+
+fun neighbourTask(rows: List<ListRow>, index: Int, step: Int): Entry.TaskEntry? {
+    var i = index + step
+    while (i in rows.indices) {
+        when (val row = rows[i]) {
+            is ListRow.Header -> return null
+            is ListRow.Item -> return row.entry as? Entry.TaskEntry
+            is ListRow.Gap -> {}
+        }
+        i += step
+    }
+    return null
 }
 
 fun rowsOf(sections: List<ListSection>): List<ListRow> = sections.flatMap { section ->
@@ -90,7 +118,7 @@ class ReorderState(
         val passedMiddle = if (to > from) middle > target.offset + target.size / 2f else middle < target.offset + target.size / 2f
         if (!passedMiddle) return
         val moved = current.toMutableList().apply { add(to, removeAt(from)) }
-        val section = sectionOf(moved, to) ?: return
+        val section = sectionFor(moved, to, firstSection) ?: return
         if (!canDrop(origin ?: return, section)) return
         rows = moved
         onMoved?.invoke()
@@ -102,23 +130,13 @@ class ReorderState(
         val key = dragging ?: return null
         val current = rows ?: return null
         val index = current.indexOfFirst { it.key == key }
-        val section = sectionOf(current, index)
+        val section = sectionFor(current, index, firstSection)
         dragging = null
         if (section == null) {
             rows = null
             return null
         }
-        fun neighbour(step: Int): Entry.TaskEntry? {
-            var i = index + step
-            while (i in current.indices) {
-                when (val row = current[i]) {
-                    is ListRow.Header -> return null
-                    is ListRow.Item -> return row.entry as? Entry.TaskEntry
-                }
-            }
-            return null
-        }
-        return Drop(key, section, neighbour(-1), neighbour(1))
+        return Drop(key, section, neighbourTask(current, index, -1), neighbourTask(current, index, 1))
     }
 
     // Wait for the list to reload after a drop, or the row flickers back for a frame.
@@ -129,17 +147,6 @@ class ReorderState(
     fun cancel() {
         dragging = null
         rows = null
-    }
-
-    // Rows above the first header belong to the first section.
-    private fun sectionOf(rows: List<ListRow>, index: Int): ListSection? {
-        for (i in index - 1 downTo 0) {
-            when (val row = rows[i]) {
-                is ListRow.Header -> return row.section
-                is ListRow.Item -> if (rows[i].section.header == null) return row.section
-            }
-        }
-        return firstSection?.takeIf { it.header == null }
     }
 }
 
