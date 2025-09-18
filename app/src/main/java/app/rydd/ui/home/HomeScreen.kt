@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -79,8 +80,11 @@ fun HomeScreen(store: Store, app: AppState, open: (Screen) -> Unit) {
             }
             item { Spacer(Modifier.height(18.dp)) }
             item {
-                val count = Lists.today(s, today).sumOf { it.entries.size }
-                HomeRow(stringResource(R.string.list_today), RyddIcons.Today, colors.today, count) { open(Screen.Today) }
+                val tasks = Lists.today(s, today).flatMap { it.tasks }
+                val due = tasks.count { task -> task.deadline?.let { it <= today } == true }
+                HomeRow(stringResource(R.string.list_today), RyddIcons.Today, colors.today, tasks.size, due = due) {
+                    open(Screen.Today)
+                }
             }
             item { HomeRow(stringResource(R.string.list_upcoming), RyddIcons.Upcoming, colors.upcoming) { open(Screen.Upcoming) } }
             item { HomeRow(stringResource(R.string.list_anytime), RyddIcons.Anytime, colors.anytime) { open(Screen.Anytime) } }
@@ -169,6 +173,7 @@ private fun HomeRow(
     tint: Color,
     count: Int = 0,
     bold: Boolean = false,
+    due: Int = 0,
     onClick: () -> Unit,
 ) {
     Row(
@@ -187,6 +192,17 @@ private fun HomeRow(
             modifier = Modifier.weight(1f),
             maxLines = 1,
         )
+        if (due > 0) {
+            Text(
+                due.toString(),
+                style = Rydd.type.caption,
+                color = Rydd.colors.onAccent,
+                modifier = Modifier
+                    .padding(end = 8.dp)
+                    .background(Rydd.colors.deadline, RoundedCornerShape(50))
+                    .padding(horizontal = 7.dp, vertical = 1.dp),
+            )
+        }
         if (count > 0) Text(count.toString(), style = Rydd.type.secondary, color = Rydd.colors.inkTertiary)
     }
 }
@@ -216,6 +232,7 @@ private fun HomeScreenPreview() {
                 icon = RyddIcons.Today,
                 tint = Rydd.colors.today,
                 count = 4,
+                due = 1,
                 onClick = {},
             )
             HomeRow(
