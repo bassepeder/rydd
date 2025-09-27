@@ -42,10 +42,20 @@ interface TaskDao {
     @Query("DELETE FROM tasks WHERE id = :id")
     suspend fun delete(id: Long)
 
-    @Query("DELETE FROM tasks WHERE id = :id AND TRIM(title) = '' AND TRIM(notes) = ''")
+    @Query(
+        """
+        DELETE FROM tasks WHERE id = :id AND TRIM(title) = '' AND TRIM(notes) = ''
+        AND NOT EXISTS (SELECT 1 FROM checklist_items WHERE taskId = tasks.id)
+        """,
+    )
     suspend fun deleteIfBlank(id: Long)
 
-    @Query("DELETE FROM tasks WHERE TRIM(title) = '' AND TRIM(notes) = ''")
+    @Query(
+        """
+        DELETE FROM tasks WHERE TRIM(title) = '' AND TRIM(notes) = ''
+        AND NOT EXISTS (SELECT 1 FROM checklist_items WHERE taskId = tasks.id)
+        """,
+    )
     suspend fun deleteBlank()
 
     @Query("UPDATE tasks SET status = 'COMPLETED', completedAt = :at WHERE projectId = :projectId AND status = 'OPEN'")

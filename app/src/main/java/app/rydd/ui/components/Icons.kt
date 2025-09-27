@@ -99,6 +99,12 @@ object RyddIcons {
             fills = listOf("M12 6.5A5.5 5.5 0 0 1 17.5 12H12Z"),
         )
     }
+    val Checklist by lazy {
+        icon(
+            "M10.5 7H20M10.5 12H20M10.5 17H20",
+            "M3.8 7L5 8.2L7.2 5.8M3.8 12L5 13.2L7.2 10.8M3.8 17L5 18.2L7.2 15.8",
+        )
+    }
     val Notes by lazy { icon("M5 6.5H19M5 10.5H19M5 14.5H19M5 18.5H13") }
     val Deadline by lazy { icon("M6 21V4", "M6 4.5H17.2L15 8.25L17.2 12H6") }
     val DeadlineFilled by lazy {

@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -48,6 +49,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.rydd.R
+import app.rydd.data.ChecklistItem
 import app.rydd.data.Task
 import app.rydd.data.TaskStatus
 import app.rydd.data.When
@@ -82,11 +84,15 @@ class TaskActions(
     val schedule: (Task, When?) -> Unit,
     val deadline: (Task, LocalDate?) -> Unit,
     val select: (Task) -> Unit,
+    val addItem: (Task, after: Long?, created: (Long) -> Unit) -> Unit,
+    val editItem: (ChecklistItem, (ChecklistItem) -> ChecklistItem) -> Unit,
+    val deleteItem: (ChecklistItem) -> Unit,
 )
 
 @Composable
 fun TaskRow(
     task: Task,
+    checklist: List<ChecklistItem>,
     subtitle: String?,
     open: Boolean,
     dimmed: Float,
@@ -110,7 +116,7 @@ fun TaskRow(
             onSwipeRight = { actions.pickWhen(task) },
             onSwipeLeft = { actions.select(task) },
         ) {
-            TaskRowContent(task, subtitle, open, dimmed, dashed, today, showWhen, selection, actions)
+            TaskRowContent(task, checklist, subtitle, open, dimmed, dashed, today, showWhen, selection, actions)
         }
     }
 }
@@ -118,6 +124,7 @@ fun TaskRow(
 @Composable
 private fun TaskRowContent(
     task: Task,
+    checklist: List<ChecklistItem>,
     subtitle: String?,
     open: Boolean,
     dimmed: Float,
@@ -206,7 +213,7 @@ private fun TaskRowContent(
                         modifier = Modifier.fillMaxWidth(),
                     )
                 } else {
-                    ClosedTitle(task, today, showWhen)
+                    ClosedTitle(task, checklist, today, showWhen)
                 }
                 if (!subtitle.isNullOrEmpty() && !open) {
                     Text(subtitle, style = Rydd.type.secondary, color = colors.inkTertiary, maxLines = 1)
@@ -238,13 +245,13 @@ private fun TaskRowContent(
             exit = shrinkVertically(spring(dampingRatio = 1f, stiffness = 600f), shrinkTowards = Alignment.Top) +
                 fadeOut(tween(100)),
         ) {
-            CardDetails(task, today, actions)
+            CardDetails(task, checklist, today, actions)
         }
     }
 }
 
 @Composable
-private fun ClosedTitle(task: Task, today: LocalDate, showWhen: Boolean) {
+private fun ClosedTitle(task: Task, checklist: List<ChecklistItem>, today: LocalDate, showWhen: Boolean) {
     val colors = Rydd.colors
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (showWhen) {
@@ -277,12 +284,17 @@ private fun ClosedTitle(task: Task, today: LocalDate, showWhen: Boolean) {
         if (task.notes.isNotBlank()) {
             Icon(RyddIcons.Notes, tint = colors.inkTertiary, size = 14.dp, modifier = Modifier.padding(start = 6.dp))
         }
+        if (checklist.isNotEmpty()) {
+            Icon(RyddIcons.Checklist, tint = colors.inkTertiary, size = 14.dp, modifier = Modifier.padding(start = 6.dp, end = 3.dp))
+            Text("${checklist.count { it.done }}/${checklist.size}", style = Rydd.type.caption, color = colors.inkTertiary)
+        }
     }
 }
 
 @Composable
-private fun CardDetails(task: Task, today: LocalDate, actions: TaskActions) {
+private fun CardDetails(task: Task, checklist: List<ChecklistItem>, today: LocalDate, actions: TaskActions) {
     val colors = Rydd.colors
+    var focusItem by remember { mutableStateOf<Long?>(null) }
     Column(Modifier.padding(start = 46.dp, end = 14.dp, bottom = 8.dp)) {
         InlineField(
             value = task.notes,
@@ -293,6 +305,22 @@ private fun CardDetails(task: Task, today: LocalDate, actions: TaskActions) {
             singleLine = false,
             modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(end = 6.dp),
         )
+        if (checklist.isNotEmpty()) {
+            Box(Modifier.padding(start = 0.dp, bottom = 6.dp).offset(x = (-8).dp)) {
+                ChecklistEditor(
+                    items = checklist,
+                    focusId = focusItem,
+                    onFocusTaken = { focusItem = null },
+                    onToggle = { item -> actions.editItem(item) { it.copy(done = !it.done) } },
+                    onTitle = { item, title -> actions.editItem(item) { it.copy(title = title) } },
+                    onAddAfter = { item -> actions.addItem(task, item.id) { focusItem = it } },
+                    onDelete = { item, previous ->
+                        actions.deleteItem(item)
+                        focusItem = previous?.id
+                    },
+                )
+            }
+        }
         val choice = task.whenChoice(today)
         if (choice != null) {
             val (icon, tint, label) = when (choice) {
@@ -316,6 +344,7 @@ private fun CardDetails(task: Task, today: LocalDate, actions: TaskActions) {
             )
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            if (checklist.isEmpty()) CardButton(RyddIcons.Checklist) { actions.addItem(task, null) { focusItem = it } }
             if (choice == null) CardButton(RyddIcons.Upcoming) { actions.pickWhen(task) }
             if (deadline == null) CardButton(RyddIcons.Deadline) { actions.pickDeadline(task) }
         }
@@ -404,11 +433,15 @@ private fun TaskRowPreview() {
         schedule = { _, _ -> },
         deadline = { _, _ -> },
         select = {},
+        addItem = { _, _, _ -> },
+        editItem = { _, _ -> },
+        deleteItem = {},
     )
     PreviewSurface {
         Column {
             TaskRow(
                 task = Task(id = 1, title = "Buy milk"),
+                checklist = emptyList(),
                 subtitle = null,
                 open = false,
                 dimmed = 0f,
@@ -422,6 +455,7 @@ private fun TaskRowPreview() {
             )
             TaskRow(
                 task = Task(id = 2, title = "Call the dentist", notes = "Ask for a morning slot", deadline = LocalDate.now().plusDays(2)),
+                checklist = emptyList(),
                 subtitle = null,
                 open = false,
                 dimmed = 0f,
@@ -435,6 +469,7 @@ private fun TaskRowPreview() {
             )
             TaskRow(
                 task = Task(id = 3, title = "Book flights to Bergen", status = TaskStatus.COMPLETED),
+                checklist = emptyList(),
                 subtitle = null,
                 open = false,
                 dimmed = 0f,
@@ -465,10 +500,14 @@ private fun OpenTaskPreview() {
         schedule = { _, _ -> },
         deadline = { _, _ -> },
         select = {},
+        addItem = { _, _, _ -> },
+        editItem = { _, _ -> },
+        deleteItem = {},
     )
     PreviewSurface {
         TaskRow(
             task = Task(id = 1, title = "Fix the garden gate", notes = "The bottom hinge is loose. Longer screws from the hardware store."),
+            checklist = emptyList(),
             subtitle = null,
             open = true,
             dimmed = 0f,

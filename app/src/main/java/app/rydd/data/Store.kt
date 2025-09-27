@@ -21,14 +21,17 @@ class Store(
     private val tasks = db.tasks()
     private val projects = db.projects()
     private val areas = db.areas()
+    private val checklist = db.checklist()
+    private val since = Instant.now() - Duration.ofDays(1)
 
     val snapshot: StateFlow<Snapshot?> = combine(
-        tasks.observeActive(Instant.now() - Duration.ofDays(1)),
+        tasks.observeActive(since),
         projects.observeOpen(),
         areas.observeAll(),
         projects.observeProgress(),
-    ) { tasks, projects, areas, progress ->
-        Snapshot(tasks, projects, areas, progress.associateBy { it.projectId })
+        checklist.observeActive(since),
+    ) { tasks, projects, areas, progress, items ->
+        Snapshot(tasks, projects, areas, progress.associateBy { it.projectId }, items.groupBy { it.taskId })
     }.stateIn(scope, SharingStarted.Eagerly, null)
 
     val logged: StateFlow<List<Task>> = tasks.observeLogged(limit = 1000)
@@ -92,8 +95,11 @@ class Store(
 
     fun duplicate(ids: List<Long>) {
         scope.launch {
-            for (task in tasks.getAll(ids)) {
-                tasks.insert(task.copy(id = 0, sortOrder = task.sortOrder + 0.001, createdAt = Instant.now()))
+            db.withTransaction {
+                for (task in tasks.getAll(ids)) {
+                    val copy = tasks.insert(task.copy(id = 0, sortOrder = task.sortOrder + 0.001, createdAt = Instant.now()))
+                    checklist.insertAll(checklist.forTask(task.id).map { it.copy(id = 0, taskId = copy) })
+                }
             }
         }
     }
@@ -113,6 +119,28 @@ class Store(
     init {
         // A to-do left empty when the app was killed mid-edit.
         scope.launch { tasks.deleteBlank() }
+    }
+
+    suspend fun addChecklistItem(taskId: Long, after: Long?): Long {
+        val items = checklist.forTask(taskId)
+        val index = items.indexOfFirst { it.id == after }
+        val order = when {
+            after == null || index < 0 -> (items.lastOrNull()?.sortOrder ?: 0.0) + 1
+            index == items.lastIndex -> items[index].sortOrder + 1
+            else -> (items[index].sortOrder + items[index + 1].sortOrder) / 2
+        }
+        return checklist.insert(ChecklistItem(taskId = taskId, sortOrder = order))
+    }
+
+    fun editChecklistItem(id: Long, change: (ChecklistItem) -> ChecklistItem) {
+        scope.launch {
+            val item = checklist.get(id) ?: return@launch
+            checklist.update(change(item))
+        }
+    }
+
+    fun deleteChecklistItem(id: Long) {
+        scope.launch { checklist.delete(id) }
     }
 
     suspend fun addProject(areaId: Long?): Long =

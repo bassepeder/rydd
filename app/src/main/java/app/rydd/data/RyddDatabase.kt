@@ -1,21 +1,28 @@
 package app.rydd.data
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 
-@Database(entities = [Task::class, Project::class, Area::class], version = 3)
+@Database(
+    entities = [Task::class, Project::class, Area::class, ChecklistItem::class],
+    version = 4,
+    autoMigrations = [AutoMigration(from = 3, to = 4)],
+)
 @TypeConverters(Converters::class)
 abstract class RyddDatabase : RoomDatabase() {
     abstract fun tasks(): TaskDao
     abstract fun projects(): ProjectDao
     abstract fun areas(): AreaDao
+    abstract fun checklist(): ChecklistDao
 
     companion object {
         fun create(context: Context) = Room.databaseBuilder(context, RyddDatabase::class.java, "rydd.db")
-            .fallbackToDestructiveMigration(dropAllTables = true)
+            // No schemas before 3, nothing real was stored then.
+            .fallbackToDestructiveMigrationFrom(dropAllTables = true, 1, 2)
             .build()
     }
 }

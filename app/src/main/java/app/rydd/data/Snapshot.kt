@@ -5,6 +5,7 @@ data class Snapshot(
     val projects: List<Project>,
     val areas: List<Area>,
     val progress: Map<Long, Progress>,
+    val checklists: Map<Long, List<ChecklistItem>> = emptyMap(),
     // Just ticked off, still shown so the check can be seen and undone.
     val kept: Set<Long> = emptySet(),
 ) {

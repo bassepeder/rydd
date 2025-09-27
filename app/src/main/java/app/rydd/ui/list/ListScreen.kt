@@ -350,6 +350,9 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
             schedule = { task, choice -> store.schedule(listOf(task.id), choice) },
             deadline = { task, date -> store.setDeadline(listOf(task.id), date) },
             select = { task -> toggleSelected(task.id) },
+            addItem = { task, after, created -> scope.launch { created(store.addChecklistItem(task.id, after)) } },
+            editItem = { item, change -> store.editChecklistItem(item.id, change) },
+            deleteItem = { item -> store.deleteChecklistItem(item.id) },
         )
     }
 
@@ -429,6 +432,7 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                     is ListRow.Item -> when (val entry = row.entry) {
                         is Entry.TaskEntry -> TaskRow(
                             task = entry.task,
+                            checklist = s.checklists[entry.task.id].orEmpty(),
                             subtitle = entry.subtitle,
                             open = openId == entry.task.id,
                             dimmed = if (openId == entry.task.id) 0f else dim,
