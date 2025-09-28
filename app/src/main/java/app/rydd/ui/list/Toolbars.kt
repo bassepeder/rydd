@@ -73,6 +73,7 @@ fun SelectionToolbar(
     onDeadline: () -> Unit,
     onComplete: () -> Unit,
     onDuplicate: () -> Unit,
+    onTags: () -> Unit,
     onDelete: () -> Unit,
 ) {
     var more by remember { mutableStateOf(false) }
@@ -106,6 +107,7 @@ fun SelectionToolbar(
                 items = listOf(
                     MenuItem(stringResource(R.string.action_complete), RyddIcons.Check, onClick = onComplete),
                     MenuItem(stringResource(R.string.action_deadline), RyddIcons.Deadline, onClick = onDeadline),
+                    MenuItem(stringResource(R.string.tags_title), RyddIcons.Tag, onClick = onTags),
                     MenuItem(stringResource(R.string.action_duplicate), RyddIcons.Duplicate, onClick = onDuplicate),
                 ),
             )
@@ -126,6 +128,7 @@ private fun ToolbarsPreview() {
                 onDeadline = {},
                 onComplete = {},
                 onDuplicate = {},
+                onTags = {},
                 onDelete = {},
             )
         }

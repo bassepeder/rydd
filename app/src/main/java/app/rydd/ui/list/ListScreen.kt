@@ -118,7 +118,7 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
         LaunchedEffect(Unit) { onBack() }
     }
 
-    val sections = when (screen) {
+    val rawSections = when (screen) {
         Screen.Inbox -> Lists.inbox(s)
         Screen.Today -> Lists.today(s, today)
         Screen.Upcoming -> Lists.upcoming(s, today)
@@ -129,6 +129,19 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
         is Screen.Area -> Lists.area(s, screen.id)
         Screen.Home -> emptyList()
     }
+    var tagFilter by rememberSaveable { mutableStateOf(emptySet<Long>()) }
+    val tagsHere = remember(rawSections, s.taskTags) {
+        rawSections.flatMap { it.tasks }.flatMap { s.taskTags[it.id].orEmpty() }.toSet()
+            .let { ids -> s.tags.filter { it.id in ids } }
+    }
+    val activeFilter = tagFilter.filter { id -> tagsHere.any { it.id == id } }.toSet()
+    val sections = if (activeFilter.isEmpty()) rawSections else rawSections.map { section ->
+        section.copy(
+            entries = section.entries.filter { entry ->
+                entry is Entry.TaskEntry && s.taskTags[entry.task.id].orEmpty().containsAll(activeFilter)
+            },
+        )
+    }.filter { it.entries.isNotEmpty() || it.header is SectionHeader.Day }
     val visibleIds = sections.flatMap { section -> section.tasks.map { it.id } }
     val title = spec.title?.let { stringResource(it) }
         ?: project?.title?.ifEmpty { stringResource(R.string.project_untitled) }
@@ -318,6 +331,7 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
     }
 
     var picker by remember { mutableStateOf<Picker?>(null) }
+    var tagPicker by remember { mutableStateOf<List<Long>?>(null) }
     val actions = remember(store) {
         TaskActions(
             toggle = { task, done ->
@@ -353,6 +367,10 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
             addItem = { task, after, created -> scope.launch { created(store.addChecklistItem(task.id, after)) } },
             editItem = { item, change -> store.editChecklistItem(item.id, change) },
             deleteItem = { item -> store.deleteChecklistItem(item.id) },
+            pickTags = { task ->
+                focus.clearFocus()
+                tagPicker = listOf(task.id)
+            },
         )
     }
 
@@ -396,6 +414,19 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                 }
                 }
             }
+            if (tagsHere.isNotEmpty()) {
+                item(key = "tag-filter") {
+                    TagFilterBar(
+                        tags = tagsHere,
+                        active = activeFilter,
+                        onToggle = { tag ->
+                            haptics.tick()
+                            tagFilter = if (tag.id in tagFilter) tagFilter - tag.id else tagFilter + tag.id
+                        },
+                        modifier = Modifier.animateItem().graphicsLayer { alpha = 1f - 0.62f * dim },
+                    )
+                }
+            }
             items(rows, key = { it.key }) { row ->
                 val dragged = row.key == reorder.dragging
                 val rowModifier = Modifier
@@ -433,6 +464,7 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                         is Entry.TaskEntry -> TaskRow(
                             task = entry.task,
                             checklist = s.checklists[entry.task.id].orEmpty(),
+                            tags = s.tagsOf(entry.task),
                             subtitle = entry.subtitle,
                             open = openId == entry.task.id,
                             dimmed = if (openId == entry.task.id) 0f else dim,
@@ -562,8 +594,24 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                     selected.clear()
                 },
                 onDuplicate = { store.duplicate(ids) },
+                onTags = { tagPicker = ids },
                 onDelete = {
                     store.delete(ids)
+                    selected.clear()
+                },
+            )
+        }
+
+        val tagTargets = tagPicker.orEmpty()
+        Overlay(visible = tagTargets.isNotEmpty(), onDismiss = { tagPicker = null }) {
+            val common = tagTargets.map { s.taskTags[it].orEmpty() }.reduceOrNull { a, b -> a intersect b }.orEmpty()
+            TagPicker(
+                tags = s.tags,
+                selected = common,
+                onToggle = { tag, on -> store.setTagged(tagTargets, tag.id, on) },
+                onCreate = { title -> scope.launch { store.setTagged(tagTargets, store.addTag(title), true) } },
+                onDone = {
+                    tagPicker = null
                     selected.clear()
                 },
             )

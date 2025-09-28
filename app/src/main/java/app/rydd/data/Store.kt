@@ -22,6 +22,7 @@ class Store(
     private val projects = db.projects()
     private val areas = db.areas()
     private val checklist = db.checklist()
+    private val tagDao = db.tags()
     private val since = Instant.now() - Duration.ofDays(1)
 
     val snapshot: StateFlow<Snapshot?> = combine(
@@ -30,8 +31,19 @@ class Store(
         areas.observeAll(),
         projects.observeProgress(),
         checklist.observeActive(since),
-    ) { tasks, projects, areas, progress, items ->
-        Snapshot(tasks, projects, areas, progress.associateBy { it.projectId }, items.groupBy { it.taskId })
+        tagDao.observeAll(),
+        tagDao.observeTaskTags(),
+    ) { values ->
+        @Suppress("UNCHECKED_CAST")
+        Snapshot(
+            tasks = values[0] as List<Task>,
+            projects = values[1] as List<Project>,
+            areas = values[2] as List<Area>,
+            progress = (values[3] as List<Progress>).associateBy { it.projectId },
+            checklists = (values[4] as List<ChecklistItem>).groupBy { it.taskId },
+            tags = values[5] as List<Tag>,
+            taskTags = (values[6] as List<TaskTag>).groupBy({ it.taskId }, { it.tagId }).mapValues { it.value.toSet() },
+        )
     }.stateIn(scope, SharingStarted.Eagerly, null)
 
     val logged: StateFlow<List<Task>> = tasks.observeLogged(limit = 1000)
@@ -99,6 +111,7 @@ class Store(
                 for (task in tasks.getAll(ids)) {
                     val copy = tasks.insert(task.copy(id = 0, sortOrder = task.sortOrder + 0.001, createdAt = Instant.now()))
                     checklist.insertAll(checklist.forTask(task.id).map { it.copy(id = 0, taskId = copy) })
+                    tagDao.tag(tagDao.forTask(task.id).map { it.copy(taskId = copy) })
                 }
             }
         }
@@ -141,6 +154,17 @@ class Store(
 
     fun deleteChecklistItem(id: Long) {
         scope.launch { checklist.delete(id) }
+    }
+
+    suspend fun addTag(title: String): Long {
+        tagDao.byTitle(title.trim())?.let { return it.id }
+        return tagDao.insert(Tag(title = title.trim(), sortOrder = (tagDao.maxSortOrder() ?: 0.0) + 1))
+    }
+
+    fun setTagged(taskIds: List<Long>, tagId: Long, tagged: Boolean) {
+        scope.launch {
+            if (tagged) tagDao.tag(taskIds.map { TaskTag(it, tagId) }) else tagDao.untag(taskIds, tagId)
+        }
     }
 
     suspend fun addProject(areaId: Long?): Long =

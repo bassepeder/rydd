@@ -41,6 +41,11 @@
         <item quantity="other">%d days ago</item>
     </plurals>
 
+    <string name="tags_title">Tags</string>
+    <string name="tags_search">Find or create a tag</string>
+    <string name="tags_create">Create “%1$s”</string>
+    <string name="tags_done">Done</string>
+
     <string name="task_untitled">New To-Do</string>
     <string name="project_untitled">New Project</string>
     <string name="area_untitled">New Area</string>
