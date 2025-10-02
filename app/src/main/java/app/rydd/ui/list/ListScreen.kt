@@ -359,8 +359,14 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
             title = { task, title -> store.rename(task.id, title) },
             notes = { task, notes -> store.setNotes(task.id, notes) },
             close = { close() },
-            pickWhen = { task -> picker = Picker(listOf(task.id), PickerMode.When) },
-            pickDeadline = { task -> picker = Picker(listOf(task.id), PickerMode.Deadline) },
+            pickWhen = { task ->
+                focus.clearFocus()
+                picker = Picker(listOf(task.id), PickerMode.When)
+            },
+            pickDeadline = { task ->
+                focus.clearFocus()
+                picker = Picker(listOf(task.id), PickerMode.Deadline)
+            },
             schedule = { task, choice -> store.schedule(listOf(task.id), choice) },
             deadline = { task, date -> store.setDeadline(listOf(task.id), date) },
             select = { task -> toggleSelected(task.id) },
