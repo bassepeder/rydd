@@ -23,6 +23,7 @@ data class Task(
     val areaId: Long? = null,
     val status: TaskStatus = TaskStatus.OPEN,
     val completedAt: Instant? = null,
+    val trashedAt: Instant? = null,
     val sortOrder: Double = 0.0,
     val todayOrder: Double = 0.0,
     val createdAt: Instant = Instant.now(),

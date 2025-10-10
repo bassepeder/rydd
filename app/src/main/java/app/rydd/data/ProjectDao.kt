@@ -5,16 +5,23 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
+import java.time.Instant
 
 @Dao
 interface ProjectDao {
-    @Query("SELECT * FROM projects WHERE status = 'OPEN' ORDER BY sortOrder")
+    @Query("SELECT * FROM projects WHERE status = 'OPEN' AND trashedAt IS NULL ORDER BY sortOrder")
     fun observeOpen(): Flow<List<Project>>
+
+    @Query("SELECT * FROM projects WHERE trashedAt IS NOT NULL ORDER BY trashedAt DESC")
+    fun observeTrashed(): Flow<List<Project>>
+
+    @Query("DELETE FROM projects WHERE trashedAt IS NOT NULL AND trashedAt < :before")
+    suspend fun purgeTrash(before: Instant)
 
     @Query(
         """
         SELECT projectId, COUNT(*) AS total, SUM(status = 'COMPLETED') AS done
-        FROM tasks WHERE projectId IS NOT NULL AND status != 'CANCELED'
+        FROM tasks WHERE projectId IS NOT NULL AND status != 'CANCELED' AND trashedAt IS NULL
         GROUP BY projectId
         """,
     )
@@ -35,8 +42,8 @@ interface ProjectDao {
     @Query("DELETE FROM projects WHERE id = :id")
     suspend fun delete(id: Long)
 
-    @Query("DELETE FROM projects WHERE areaId = :areaId")
-    suspend fun deleteAllInArea(areaId: Long)
+    @Query("SELECT * FROM projects WHERE areaId = :areaId AND trashedAt IS NULL")
+    suspend fun inArea(areaId: Long): List<Project>
 }
 
 @Dao

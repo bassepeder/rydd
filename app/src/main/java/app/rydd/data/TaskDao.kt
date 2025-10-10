@@ -9,10 +9,28 @@ import java.time.Instant
 
 @Dao
 interface TaskDao {
-    @Query("SELECT * FROM tasks WHERE status = 'OPEN' OR completedAt >= :since ORDER BY sortOrder")
+    @Query("SELECT * FROM tasks WHERE trashedAt IS NULL AND (status = 'OPEN' OR completedAt >= :since) ORDER BY sortOrder")
     fun observeActive(since: Instant): Flow<List<Task>>
 
-    @Query("SELECT * FROM tasks WHERE status != 'OPEN' ORDER BY completedAt DESC LIMIT :limit")
+    @Query("SELECT * FROM tasks WHERE trashedAt IS NOT NULL ORDER BY trashedAt DESC")
+    fun observeTrashed(): Flow<List<Task>>
+
+    @Query("UPDATE tasks SET trashedAt = :at WHERE id IN (:ids)")
+    suspend fun trash(ids: List<Long>, at: Instant)
+
+    @Query("UPDATE tasks SET trashedAt = :at WHERE projectId = :projectId AND trashedAt IS NULL")
+    suspend fun trashAllIn(projectId: Long, at: Instant)
+
+    @Query("UPDATE tasks SET trashedAt = NULL WHERE id IN (:ids)")
+    suspend fun restore(ids: List<Long>)
+
+    @Query("UPDATE tasks SET trashedAt = NULL WHERE projectId = :projectId AND trashedAt = :at")
+    suspend fun restoreAllIn(projectId: Long, at: Instant)
+
+    @Query("DELETE FROM tasks WHERE trashedAt IS NOT NULL AND trashedAt < :before")
+    suspend fun purgeTrash(before: Instant)
+
+    @Query("SELECT * FROM tasks WHERE status != 'OPEN' AND trashedAt IS NULL ORDER BY completedAt DESC LIMIT :limit")
     fun observeLogged(limit: Int): Flow<List<Task>>
 
     @Query("SELECT * FROM tasks WHERE id = :id")
@@ -61,9 +79,6 @@ interface TaskDao {
     @Query("UPDATE tasks SET status = 'COMPLETED', completedAt = :at WHERE projectId = :projectId AND status = 'OPEN'")
     suspend fun completeAllIn(projectId: Long, at: Instant)
 
-    @Query("DELETE FROM tasks WHERE projectId = :projectId")
-    suspend fun deleteAllIn(projectId: Long)
-
-    @Query("DELETE FROM tasks WHERE areaId = :areaId OR projectId IN (SELECT id FROM projects WHERE areaId = :areaId)")
-    suspend fun deleteAllInArea(areaId: Long)
+    @Query("UPDATE tasks SET trashedAt = :at, areaId = NULL WHERE areaId = :areaId AND trashedAt IS NULL")
+    suspend fun trashAllInArea(areaId: Long, at: Instant)
 }

@@ -91,6 +91,7 @@ fun HomeScreen(store: Store, app: AppState, open: (Screen) -> Unit) {
             item { HomeRow(stringResource(R.string.list_someday), RyddIcons.Someday, colors.someday) { open(Screen.Someday) } }
             item { Spacer(Modifier.height(18.dp)) }
             item { HomeRow(stringResource(R.string.list_logbook), RyddIcons.Logbook, colors.logbook) { open(Screen.Logbook) } }
+            item { HomeRow(stringResource(R.string.list_trash), RyddIcons.Trash, colors.trash) { open(Screen.Trash) } }
 
             val loose = projects.filter { it.areaId == null }
             if (loose.isNotEmpty()) item(key = "loose-gap") { Spacer(Modifier.height(18.dp)) }

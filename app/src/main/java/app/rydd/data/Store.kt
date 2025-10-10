@@ -49,6 +49,12 @@ class Store(
     val logged: StateFlow<List<Task>> = tasks.observeLogged(limit = 1000)
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    val trashedTasks: StateFlow<List<Task>> = tasks.observeTrashed()
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val trashedProjects: StateFlow<List<Project>> = projects.observeTrashed()
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     val today: StateFlow<LocalDate> = flow {
         while (true) {
             emit(LocalDate.now())
@@ -101,8 +107,26 @@ class Store(
         it.copy(status = status, completedAt = if (status == TaskStatus.OPEN) null else Instant.now())
     }
 
-    fun delete(ids: List<Long>) {
+    fun trash(ids: List<Long>) {
+        scope.launch { tasks.trash(ids, Instant.now()) }
+    }
+
+    fun restore(ids: List<Long>) {
+        scope.launch { tasks.restore(ids) }
+    }
+
+    fun deleteForever(ids: List<Long>) {
         scope.launch { tasks.deleteAll(ids) }
+    }
+
+    fun emptyTrash() {
+        scope.launch {
+            val far = Instant.now().plusSeconds(60)
+            db.withTransaction {
+                tasks.purgeTrash(far)
+                projects.purgeTrash(far)
+            }
+        }
     }
 
     fun duplicate(ids: List<Long>) {
@@ -121,17 +145,18 @@ class Store(
         it.copy(status = status, completedAt = if (status == TaskStatus.OPEN) null else Instant.now())
     }
 
-    fun delete(id: Long) {
-        scope.launch { tasks.delete(id) }
-    }
-
     fun deleteIfBlank(id: Long) {
         scope.launch { tasks.deleteIfBlank(id) }
     }
 
     init {
-        // A to-do left empty when the app was killed mid-edit.
-        scope.launch { tasks.deleteBlank() }
+        scope.launch {
+            // A to-do left empty when the app was killed mid-edit.
+            tasks.deleteBlank()
+            val monthAgo = Instant.now() - Duration.ofDays(30)
+            tasks.purgeTrash(monthAgo)
+            projects.purgeTrash(monthAgo)
+        }
     }
 
     suspend fun addChecklistItem(taskId: Long, after: Long?): Long {
@@ -188,11 +213,24 @@ class Store(
         }
     }
 
-    fun deleteProject(id: Long) {
+    fun trashProject(id: Long) {
+        scope.launch {
+            val now = Instant.now()
+            db.withTransaction {
+                val project = projects.get(id) ?: return@withTransaction
+                tasks.trashAllIn(id, now)
+                projects.update(project.copy(trashedAt = now))
+            }
+        }
+    }
+
+    // Only the to-dos trashed together with the project, not ones deleted from it earlier.
+    fun restoreProject(id: Long) {
         scope.launch {
             db.withTransaction {
-                tasks.deleteAllIn(id)
-                projects.delete(id)
+                val project = projects.get(id) ?: return@withTransaction
+                project.trashedAt?.let { tasks.restoreAllIn(id, it) }
+                projects.update(project.copy(trashedAt = null))
             }
         }
     }
@@ -206,11 +244,16 @@ class Store(
         }
     }
 
+    // Areas aren't trashed, so their projects and to-dos go to the Trash on their own.
     fun deleteArea(id: Long) {
         scope.launch {
+            val now = Instant.now()
             db.withTransaction {
-                tasks.deleteAllInArea(id)
-                projects.deleteAllInArea(id)
+                tasks.trashAllInArea(id, now)
+                for (project in projects.inArea(id)) {
+                    tasks.trashAllIn(project.id, now)
+                    projects.update(project.copy(areaId = null, trashedAt = now))
+                }
                 areas.delete(id)
             }
         }

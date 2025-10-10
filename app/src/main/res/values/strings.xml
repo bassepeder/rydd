@@ -7,6 +7,7 @@
     <string name="list_anytime">Anytime</string>
     <string name="list_someday">Someday</string>
     <string name="list_logbook">Logbook</string>
+    <string name="list_trash">Trash</string>
 
     <string name="empty_inbox">Nothing to sort out.</string>
     <string name="empty_today">Nothing planned for today.</string>
@@ -14,6 +15,7 @@
     <string name="empty_anytime">Nothing here.</string>
     <string name="empty_someday">No someday plans.</string>
     <string name="empty_logbook">Finished to-dos end up here.</string>
+    <string name="empty_trash">The Trash is empty. Things you delete stay here for 30 days.</string>
 
     <string name="section_evening">This Evening</string>
     <string name="day_today">Today</string>
@@ -55,6 +57,18 @@
     <string name="action_duplicate">Duplicate</string>
     <string name="action_deadline">Deadline</string>
     <string name="action_delete">Delete</string>
+    <string name="action_restore">Put Back</string>
+    <string name="action_delete_forever">Delete Permanently</string>
+    <string name="action_empty_trash">Empty Trash</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="undo">Undo</string>
+    <plurals name="undo_trashed">
+        <item quantity="one">Moved to the Trash</item>
+        <item quantity="other">%d to-dos moved to the Trash</item>
+    </plurals>
+    <string name="undo_project_trashed">Project moved to the Trash</string>
+    <string name="confirm_empty_trash">Delete everything in the Trash? This can’t be undone.</string>
+    <string name="confirm_delete_area">Delete “%1$s”? Its projects and to-dos go to the Trash.</string>
     <plurals name="selection_count">
         <item quantity="one">%d selected</item>
         <item quantity="other">%d selected</item>

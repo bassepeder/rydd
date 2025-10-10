@@ -46,6 +46,7 @@ fun specFor(screen: Screen): ListSpec = when (screen) {
     Screen.Logbook -> ListSpec(
         R.string.list_logbook, RyddIcons.Logbook, { Rydd.colors.logbook }, R.string.empty_logbook, showWhen = false,
     )
+    Screen.Trash -> ListSpec(R.string.list_trash, RyddIcons.Trash, { Rydd.colors.trash }, R.string.empty_trash, showWhen = false)
     is Screen.Project -> ListSpec(
         null, RyddIcons.Project, { Rydd.colors.accent }, R.string.empty_project,
         { Task(start = Start.ANYTIME, projectId = screen.id) },

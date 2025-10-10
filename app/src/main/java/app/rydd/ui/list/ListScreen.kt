@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
@@ -73,6 +74,7 @@ import app.rydd.data.Task
 import app.rydd.data.TaskStatus
 import app.rydd.data.When
 import app.rydd.ui.AppState
+import app.rydd.ui.components.Confirm
 import app.rydd.ui.components.Icon
 import app.rydd.ui.components.Menu
 import app.rydd.ui.components.MenuItem
@@ -95,6 +97,8 @@ import java.time.ZoneId
 
 private data class Picker(val ids: List<Long>, val mode: PickerMode)
 
+private class ConfirmRequest(val message: String, val action: String, val run: () -> Unit)
+
 private const val LingerMillis = 1600L
 private const val LeaveMillis = 320L
 
@@ -109,6 +113,12 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
     val s = remember(snapshot, keptSet) { (snapshot ?: Snapshot.Empty).copy(kept = keptSet) }
     val logged by (if (screen == Screen.Logbook) store.logged else remember { MutableStateFlow(emptyList()) })
         .collectAsStateWithLifecycle()
+    val trashedTasks by (if (screen == Screen.Trash) store.trashedTasks else remember { MutableStateFlow(emptyList()) })
+        .collectAsStateWithLifecycle()
+    val trashedProjects by (if (screen == Screen.Trash) store.trashedProjects else remember { MutableStateFlow(emptyList()) })
+        .collectAsStateWithLifecycle()
+    val resources = LocalContext.current.resources
+    var confirm by remember { mutableStateOf<ConfirmRequest?>(null) }
     val haptics = rememberHaptics()
     val project = (screen as? Screen.Project)?.let { s.projectsById[it.id] }
     val area = (screen as? Screen.Area)?.let { s.areasById[it.id] }
@@ -125,6 +135,7 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
         Screen.Anytime -> Lists.anytime(s, today)
         Screen.Someday -> Lists.someday(s)
         Screen.Logbook -> Lists.logbook(s, logged, today, ZoneId.systemDefault())
+        Screen.Trash -> Lists.trash(s, trashedTasks, trashedProjects)
         is Screen.Project -> Lists.project(s, screen.id)
         is Screen.Area -> Lists.area(s, screen.id)
         Screen.Home -> emptyList()
@@ -330,6 +341,11 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
         override fun cancel() = plusDrop.reset()
     }
 
+    fun trash(ids: List<Long>) {
+        store.trash(ids)
+        app.offerUndo(resources.getQuantityString(R.plurals.undo_trashed, ids.size, ids.size)) { store.restore(ids) }
+    }
+
     var picker by remember { mutableStateOf<Picker?>(null) }
     var tagPicker by remember { mutableStateOf<List<Long>?>(null) }
     val actions = remember(store) {
@@ -396,7 +412,7 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                 .reorderable(
                     state = reorder,
                     rows = { rowsOf(sections) to sections.firstOrNull() },
-                    enabled = screen != Screen.Logbook && openId == null && !selecting,
+                    enabled = screen != Screen.Logbook && screen != Screen.Trash && openId == null && !selecting,
                     onStart = { haptics.lift() },
                     onDrop = { drop ->
                         haptics.drop()
@@ -479,14 +495,20 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                             showWhen = spec.showWhen || row.section.showDates,
                             leaving = entry.task.id in leaving,
                             selection = if (selecting) entry.task.id in selected else null,
-                            swipeEnabled = openId == null && reorder.dragging == null,
+                            swipeEnabled = openId == null && reorder.dragging == null && screen != Screen.Trash,
                             actions = actions,
                             modifier = rowModifier,
                         )
                         is Entry.ProjectEntry -> ProjectRow(
                             project = entry.project,
                             progress = entry.progress,
-                            onClick = { if (openId != null) close() else open(Screen.Project(entry.project.id)) },
+                            onClick = {
+                                when {
+                                    openId != null -> close()
+                                    screen == Screen.Trash -> store.restoreProject(entry.project.id)
+                                    else -> open(Screen.Project(entry.project.id))
+                                }
+                            },
                             modifier = rowModifier.graphicsLayer { alpha = 1f - 0.62f * dim },
                         )
                     }
@@ -513,12 +535,24 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                         store.completeProject(project.id)
                     },
                     MenuItem(stringResource(R.string.action_delete_project), RyddIcons.Trash, destructive = true) {
-                        store.deleteProject(project.id)
+                        store.trashProject(project.id)
+                        app.offerUndo(resources.getString(R.string.undo_project_trashed)) { store.restoreProject(project.id) }
                     },
                 )
                 area != null -> listOf(
                     MenuItem(stringResource(R.string.action_delete_area), RyddIcons.Trash, destructive = true) {
-                        store.deleteArea(area.id)
+                        confirm = ConfirmRequest(
+                            resources.getString(R.string.confirm_delete_area, area.title.ifEmpty { resources.getString(R.string.area_untitled) }),
+                            resources.getString(R.string.action_delete),
+                        ) { store.deleteArea(area.id) }
+                    },
+                )
+                screen == Screen.Trash && (trashedTasks.isNotEmpty() || trashedProjects.isNotEmpty()) -> listOf(
+                    MenuItem(stringResource(R.string.action_empty_trash), RyddIcons.Trash, destructive = true) {
+                        confirm = ConfirmRequest(
+                            resources.getString(R.string.confirm_empty_trash),
+                            resources.getString(R.string.action_empty_trash),
+                        ) { store.emptyTrash() }
                     },
                 )
                 else -> emptyList()
@@ -563,22 +597,37 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                 },
             )
         }
-        val opened = openId?.let { id -> s.tasks.firstOrNull { it.id == id } }
+        val opened = openId?.let { id -> (if (screen == Screen.Trash) trashedTasks else s.tasks).firstOrNull { it.id == id } }
         AnimatedVisibility(
             visible = opened != null,
             enter = slideInVertically(spring(dampingRatio = 0.9f, stiffness = 500f)) { it } + fadeIn(),
             exit = slideOutVertically(tween(160)) { it } + fadeOut(tween(160)),
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
-            CardToolbar(
-                onDelete = {
-                    val id = openId ?: return@CardToolbar
-                    openId = null
-                    focus.clearFocus()
-                    store.delete(id)
-                },
-                onDuplicate = { openId?.let { store.duplicate(listOf(it)) } },
-            )
+            if (screen == Screen.Trash) {
+                TrashToolbar(
+                    onRestore = {
+                        val id = openId ?: return@TrashToolbar
+                        openId = null
+                        store.restore(listOf(id))
+                    },
+                    onDelete = {
+                        val id = openId ?: return@TrashToolbar
+                        openId = null
+                        store.deleteForever(listOf(id))
+                    },
+                )
+            } else {
+                CardToolbar(
+                    onDelete = {
+                        val id = openId ?: return@CardToolbar
+                        openId = null
+                        focus.clearFocus()
+                        trash(listOf(id))
+                    },
+                    onDuplicate = { openId?.let { store.duplicate(listOf(it)) } },
+                )
+            }
         }
 
         AnimatedVisibility(
@@ -602,9 +651,23 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                 onDuplicate = { store.duplicate(ids) },
                 onTags = { tagPicker = ids },
                 onDelete = {
-                    store.delete(ids)
+                    trash(ids)
                     selected.clear()
                 },
+            )
+        }
+
+        Overlay(visible = confirm != null, onDismiss = { confirm = null }) {
+            val request = confirm ?: return@Overlay
+            Confirm(
+                message = request.message,
+                confirm = request.action,
+                cancel = stringResource(R.string.action_cancel),
+                onConfirm = {
+                    confirm = null
+                    request.run()
+                },
+                onCancel = { confirm = null },
             )
         }
 

@@ -119,6 +119,11 @@ object Lists {
             ListSection("log-$day", header, s.withParent(tasks))
         }
 
+    fun trash(s: Snapshot, tasks: List<Task>, projects: List<Project>): List<ListSection> = listOf(
+        ListSection("tasks", null, tasks.map { Entry.TaskEntry(it, s.parentTitle(it)) }),
+        ListSection("projects", null, projects.map { Entry.ProjectEntry(it, 0f) }),
+    )
+
     fun project(s: Snapshot, id: Long): List<ListSection> =
         single(s.open().filter { it.projectId == id })
 

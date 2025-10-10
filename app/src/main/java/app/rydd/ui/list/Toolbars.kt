@@ -1,6 +1,7 @@
 package app.rydd.ui.list
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -115,6 +116,34 @@ fun SelectionToolbar(
     }
 }
 
+@Composable
+fun TrashToolbar(onRestore: () -> Unit, onDelete: () -> Unit) {
+    val shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .shadow(16.dp, shape, ambientColor = Rydd.colors.scrim, spotColor = Rydd.colors.scrim)
+            .background(Rydd.colors.surface, shape)
+            .navigationBarsPadding()
+            .height(56.dp)
+            .padding(horizontal = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(R.string.action_restore),
+            style = Rydd.type.bodyStrong,
+            color = Rydd.colors.accent,
+            modifier = Modifier.weight(1f).clickable(onClick = onRestore).padding(vertical = 12.dp),
+        )
+        Text(
+            stringResource(R.string.action_delete_forever),
+            style = Rydd.type.bodyStrong,
+            color = Rydd.colors.deadline,
+            modifier = Modifier.clickable(onClick = onDelete).padding(vertical = 12.dp),
+        )
+    }
+}
+
 @ThemePreviews
 @Composable
 private fun ToolbarsPreview() {
@@ -131,6 +160,7 @@ private fun ToolbarsPreview() {
                 onTags = {},
                 onDelete = {},
             )
+            TrashToolbar(onRestore = {}, onDelete = {})
         }
     }
 }
