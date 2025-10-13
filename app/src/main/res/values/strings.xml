@@ -57,6 +57,9 @@
     <string name="action_duplicate">Duplicate</string>
     <string name="action_deadline">Deadline</string>
     <string name="action_delete">Delete</string>
+    <string name="action_move">Move</string>
+    <string name="move_title">Move to</string>
+    <string name="move_nowhere">No Project or Area</string>
     <string name="action_restore">Put Back</string>
     <string name="action_delete_forever">Delete Permanently</string>
     <string name="action_empty_trash">Empty Trash</string>

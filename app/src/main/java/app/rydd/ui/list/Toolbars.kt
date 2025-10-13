@@ -34,7 +34,7 @@ import app.rydd.ui.theme.Rydd
 import app.rydd.ui.theme.ThemePreviews
 
 @Composable
-fun CardToolbar(onDelete: () -> Unit, onDuplicate: () -> Unit) {
+fun CardToolbar(onMove: () -> Unit, onDelete: () -> Unit, onDuplicate: () -> Unit) {
     var more by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)
     Row(
@@ -47,6 +47,9 @@ fun CardToolbar(onDelete: () -> Unit, onDuplicate: () -> Unit) {
             .padding(horizontal = 24.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            BarButton(RyddIcons.Move, onMove)
+        }
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
             BarButton(RyddIcons.Trash, onDelete)
         }
@@ -71,6 +74,7 @@ fun SelectionToolbar(
     count: Int,
     onClear: () -> Unit,
     onWhen: () -> Unit,
+    onMove: () -> Unit,
     onDeadline: () -> Unit,
     onComplete: () -> Unit,
     onDuplicate: () -> Unit,
@@ -96,6 +100,7 @@ fun SelectionToolbar(
             modifier = Modifier.weight(1f).padding(start = 4.dp),
         )
         BarButton(RyddIcons.Upcoming, onWhen)
+        BarButton(RyddIcons.Move, onMove)
         BarButton(RyddIcons.Trash, onDelete)
         Box {
             BarButton(RyddIcons.More, onClick = { more = true })
@@ -149,11 +154,12 @@ fun TrashToolbar(onRestore: () -> Unit, onDelete: () -> Unit) {
 private fun ToolbarsPreview() {
     PreviewSurface {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            CardToolbar(onDelete = {}, onDuplicate = {})
+            CardToolbar(onMove = {}, onDelete = {}, onDuplicate = {})
             SelectionToolbar(
                 count = 3,
                 onClear = {},
                 onWhen = {},
+                onMove = {},
                 onDeadline = {},
                 onComplete = {},
                 onDuplicate = {},

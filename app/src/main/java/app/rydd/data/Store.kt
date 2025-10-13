@@ -107,6 +107,8 @@ class Store(
         it.copy(status = status, completedAt = if (status == TaskStatus.OPEN) null else Instant.now())
     }
 
+    fun moveTo(ids: List<Long>, destination: Destination) = editAll(ids) { it.movedTo(destination) }
+
     fun trash(ids: List<Long>) {
         scope.launch { tasks.trash(ids, Instant.now()) }
     }

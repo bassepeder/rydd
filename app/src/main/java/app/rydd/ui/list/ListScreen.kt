@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.rydd.R
+import app.rydd.data.Destination
 import app.rydd.data.Entry
 import app.rydd.data.ListSection
 import app.rydd.data.Lists
@@ -82,6 +83,7 @@ import app.rydd.ui.components.Overlay
 import app.rydd.ui.components.PlusButton
 import app.rydd.ui.components.PlusDrag
 import app.rydd.ui.components.RyddIcons
+import app.rydd.ui.components.Sheet
 import app.rydd.ui.components.Text
 import app.rydd.ui.components.rememberHaptics
 import app.rydd.ui.nav.Screen
@@ -348,6 +350,7 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
 
     var picker by remember { mutableStateOf<Picker?>(null) }
     var tagPicker by remember { mutableStateOf<List<Long>?>(null) }
+    var moving by remember { mutableStateOf<List<Long>?>(null) }
     val actions = remember(store) {
         TaskActions(
             toggle = { task, done ->
@@ -619,6 +622,10 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                 )
             } else {
                 CardToolbar(
+                    onMove = {
+                        focus.clearFocus()
+                        moving = listOfNotNull(openId)
+                    },
                     onDelete = {
                         val id = openId ?: return@CardToolbar
                         openId = null
@@ -641,6 +648,7 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                 count = selected.size,
                 onClear = { selected.clear() },
                 onWhen = { picker = Picker(ids, PickerMode.When) },
+                onMove = { moving = ids },
                 onDeadline = { picker = Picker(ids, PickerMode.Deadline) },
                 onComplete = {
                     haptics.confirm()
@@ -668,6 +676,22 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                     request.run()
                 },
                 onCancel = { confirm = null },
+            )
+        }
+
+        val moveTargets = moving.orEmpty()
+        Sheet(visible = moveTargets.isNotEmpty(), onDismiss = { moving = null }) {
+            val tasks = moveTargets.mapNotNull { id -> s.tasks.firstOrNull { it.id == id } }
+            MoveList(
+                s = s,
+                current = tasks.map { Destination.of(it) }.distinct().singleOrNull(),
+                onPick = { destination ->
+                    moving = null
+                    selected.clear()
+                    if (openId in moveTargets) close()
+                    haptics.confirm()
+                    store.moveTo(moveTargets, destination)
+                },
             )
         }
 
