@@ -8,12 +8,14 @@ data class Snapshot(
     val checklists: Map<Long, List<ChecklistItem>> = emptyMap(),
     val tags: List<Tag> = emptyList(),
     val taskTags: Map<Long, Set<Long>> = emptyMap(),
+    val headings: List<Heading> = emptyList(),
     // Just ticked off, still shown so the check can be seen and undone.
     val kept: Set<Long> = emptySet(),
 ) {
     val projectsById = projects.associateBy { it.id }
     val areasById = areas.associateBy { it.id }
     val tagsById = tags.associateBy { it.id }
+    val headingsByProject = headings.groupBy { it.projectId }
 
     fun tagsOf(task: Task): List<Tag> = taskTags[task.id].orEmpty().mapNotNull { tagsById[it] }.sortedBy { it.sortOrder }
 

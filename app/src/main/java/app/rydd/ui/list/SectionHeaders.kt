@@ -76,6 +76,11 @@ fun SectionHeaderRow(
                     maxLines = 1,
                 )
             }
+            is SectionHeader.HeadingGroup -> Text(
+                header.heading.title.ifEmpty { stringResource(R.string.heading_untitled) },
+                style = Rydd.type.section,
+                color = Rydd.colors.accent,
+            )
             is SectionHeader.RestOfMonth -> Text(
                 stringResource(R.string.upcoming_rest_of, monthName(header.month, today, withYear = false)),
                 style = Rydd.type.dayNumber,

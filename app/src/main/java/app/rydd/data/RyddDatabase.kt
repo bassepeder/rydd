@@ -8,12 +8,13 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 
 @Database(
-    entities = [Task::class, Project::class, Area::class, ChecklistItem::class, Tag::class, TaskTag::class],
-    version = 6,
+    entities = [Task::class, Project::class, Area::class, ChecklistItem::class, Tag::class, TaskTag::class, Heading::class],
+    version = 7,
     autoMigrations = [
         AutoMigration(from = 3, to = 4),
         AutoMigration(from = 4, to = 5),
         AutoMigration(from = 5, to = 6),
+        AutoMigration(from = 6, to = 7),
     ],
 )
 @TypeConverters(Converters::class)
@@ -23,6 +24,7 @@ abstract class RyddDatabase : RoomDatabase() {
     abstract fun areas(): AreaDao
     abstract fun checklist(): ChecklistDao
     abstract fun tags(): TagDao
+    abstract fun headings(): HeadingDao
 
     companion object {
         fun create(context: Context) = Room.databaseBuilder(context, RyddDatabase::class.java, "rydd.db")

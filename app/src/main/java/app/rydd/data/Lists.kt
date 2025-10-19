@@ -8,6 +8,7 @@ sealed interface SectionHeader {
     data class Day(val date: LocalDate) : SectionHeader
     data class ProjectGroup(val project: Project, val progress: Float) : SectionHeader
     data class AreaGroup(val area: Area) : SectionHeader
+    data class HeadingGroup(val heading: Heading) : SectionHeader
     data class RestOfMonth(val month: LocalDate) : SectionHeader
     data class Month(val month: LocalDate) : SectionHeader
     data class Year(val year: Int) : SectionHeader
@@ -124,8 +125,15 @@ object Lists {
         ListSection("projects", null, projects.map { Entry.ProjectEntry(it, 0f) }),
     )
 
-    fun project(s: Snapshot, id: Long): List<ListSection> =
-        single(s.open().filter { it.projectId == id })
+    fun project(s: Snapshot, id: Long): List<ListSection> {
+        val tasks = s.open().filter { it.projectId == id }
+        val headings = s.headingsByProject[id].orEmpty()
+        val known = headings.map { it.id }.toSet()
+        return listOf(ListSection("loose", null, tasks.filter { it.headingId !in known }.map { Entry.TaskEntry(it) })) +
+            headings.map { heading ->
+                ListSection("hd${heading.id}", SectionHeader.HeadingGroup(heading), tasks.filter { it.headingId == heading.id }.map { Entry.TaskEntry(it) })
+            }
+    }
 
     fun area(s: Snapshot, id: Long): List<ListSection> {
         val tasks = s.open().filter { it.areaId == id && it.projectId == null }

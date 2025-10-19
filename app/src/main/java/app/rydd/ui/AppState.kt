@@ -10,6 +10,9 @@ class AppState {
     // a to-do just made from home, for its list to open
     var pendingOpen by mutableStateOf<Long?>(null)
 
+    // Focus its title once it shows up.
+    var pendingHeading by mutableStateOf<Long?>(null)
+
     var undo by mutableStateOf<Undo?>(null)
         private set
 

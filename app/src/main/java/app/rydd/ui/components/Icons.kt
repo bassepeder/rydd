@@ -131,6 +131,7 @@ object RyddIcons {
     val Move by lazy { icon("M4 12H15M11 8L15 12L11 16", "M19.5 5V19") }
     val Back by lazy { icon("M15 5L8 12L15 19") }
     val Check by lazy { icon("M5 12.5L10 17.5L19 7") }
+    val Heading by lazy { icon("M4.5 7H19.5", "M4.5 12H14M4.5 17H17") }
     val Duplicate by lazy {
         icon(
             "M9 10.5A1.5 1.5 0 0 1 10.5 9H18.5A1.5 1.5 0 0 1 20 10.5V18.5A1.5 1.5 0 0 1 18.5 20H10.5A1.5 1.5 0 0 1 9 18.5Z",

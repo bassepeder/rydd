@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -16,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.rydd.R
 import app.rydd.data.Area
@@ -53,11 +55,14 @@ fun MoveList(s: Snapshot, current: Destination?, onPick: (Destination) -> Unit) 
                 Label(stringResource(R.string.list_inbox))
             }
         }
-        items(loose, key = { "p${it.id}" }) { project ->
-            MoveRow(current == Destination.Project(project.id), onClick = { onPick(Destination.Project(project.id)) }) {
-                ProgressPie(s.progress[project.id]?.fraction ?: 0f, size = 18.dp, color = colors.inkSecondary)
-                Label(project.title.ifEmpty { stringResource(R.string.project_untitled) })
+        for (project in loose) {
+            item(key = "p${project.id}") {
+                MoveRow(current == Destination.Project(project.id), onClick = { onPick(Destination.Project(project.id)) }) {
+                    ProgressPie(s.progress[project.id]?.fraction ?: 0f, size = 18.dp, color = colors.inkSecondary)
+                    Label(project.title.ifEmpty { stringResource(R.string.project_untitled) })
+                }
             }
+            headings(s, project.id, current, indent = 44.dp, onPick)
         }
         for (area in s.areas) {
             item(key = "a${area.id}") {
@@ -66,24 +71,37 @@ fun MoveList(s: Snapshot, current: Destination?, onPick: (Destination) -> Unit) 
                     Label(area.title.ifEmpty { stringResource(R.string.area_untitled) }, bold = true)
                 }
             }
-            items(s.projects.filter { it.areaId == area.id }, key = { "p${it.id}" }) { project ->
-                MoveRow(current == Destination.Project(project.id), indent = true, onClick = { onPick(Destination.Project(project.id)) }) {
-                    ProgressPie(s.progress[project.id]?.fraction ?: 0f, size = 18.dp, color = colors.inkSecondary)
-                    Label(project.title.ifEmpty { stringResource(R.string.project_untitled) })
+            for (project in s.projects.filter { it.areaId == area.id }) {
+                item(key = "p${project.id}") {
+                    MoveRow(current == Destination.Project(project.id), indent = 44.dp, onClick = { onPick(Destination.Project(project.id)) }) {
+                        ProgressPie(s.progress[project.id]?.fraction ?: 0f, size = 18.dp, color = colors.inkSecondary)
+                        Label(project.title.ifEmpty { stringResource(R.string.project_untitled) })
+                    }
                 }
+                headings(s, project.id, current, indent = 70.dp, onPick)
             }
         }
     }
 }
 
+private fun LazyListScope.headings(s: Snapshot, projectId: Long, current: Destination?, indent: Dp, onPick: (Destination) -> Unit) {
+    items(s.headingsByProject[projectId].orEmpty(), key = { "h${it.id}" }) { heading ->
+        val destination = Destination.Project(projectId, heading.id)
+        MoveRow(current == destination, indent = indent, onClick = { onPick(destination) }) {
+            Icon(RyddIcons.Heading, tint = Rydd.colors.accent, size = 18.dp)
+            Label(heading.title.ifEmpty { stringResource(R.string.heading_untitled) }, Rydd.colors.inkSecondary)
+        }
+    }
+}
+
 @Composable
-private fun MoveRow(selected: Boolean, onClick: () -> Unit, indent: Boolean = false, content: @Composable () -> Unit) {
+private fun MoveRow(selected: Boolean, onClick: () -> Unit, indent: Dp = 20.dp, content: @Composable () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .heightIn(min = 48.dp)
-            .padding(start = if (indent) 44.dp else 20.dp, end = 20.dp),
+            .padding(start = indent, end = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         content()

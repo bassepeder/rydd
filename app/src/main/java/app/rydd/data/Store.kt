@@ -23,6 +23,7 @@ class Store(
     private val areas = db.areas()
     private val checklist = db.checklist()
     private val tagDao = db.tags()
+    private val headings = db.headings()
     private val since = Instant.now() - Duration.ofDays(1)
 
     val snapshot: StateFlow<Snapshot?> = combine(
@@ -33,6 +34,7 @@ class Store(
         checklist.observeActive(since),
         tagDao.observeAll(),
         tagDao.observeTaskTags(),
+        headings.observeAll(),
     ) { values ->
         @Suppress("UNCHECKED_CAST")
         Snapshot(
@@ -43,6 +45,7 @@ class Store(
             checklists = (values[4] as List<ChecklistItem>).groupBy { it.taskId },
             tags = values[5] as List<Tag>,
             taskTags = (values[6] as List<TaskTag>).groupBy({ it.taskId }, { it.tagId }).mapValues { it.value.toSet() },
+            headings = values[7] as List<Heading>,
         )
     }.stateIn(scope, SharingStarted.Eagerly, null)
 
@@ -191,6 +194,39 @@ class Store(
     fun setTagged(taskIds: List<Long>, tagId: Long, tagged: Boolean) {
         scope.launch {
             if (tagged) tagDao.tag(taskIds.map { TaskTag(it, tagId) }) else tagDao.untag(taskIds, tagId)
+        }
+    }
+
+    // A heading dropped in the middle of a section takes the to-dos below it along.
+    suspend fun addHeading(projectId: Long, after: Long?, takes: List<Long>): Long {
+        val existing = headings.inProject(projectId)
+        val index = existing.indexOfFirst { it.id == after }
+        val order = when {
+            existing.isEmpty() -> 1.0
+            after == null -> existing.first().sortOrder - 1
+            index == existing.lastIndex -> existing[index].sortOrder + 1
+            else -> (existing[index].sortOrder + existing[index + 1].sortOrder) / 2
+        }
+        return db.withTransaction {
+            val id = headings.insert(Heading(projectId = projectId, sortOrder = order))
+            tasks.updateAll(tasks.getAll(takes).map { it.copy(headingId = id) })
+            id
+        }
+    }
+
+    fun renameHeading(id: Long, title: String) {
+        scope.launch {
+            val heading = headings.get(id) ?: return@launch
+            headings.update(heading.copy(title = title))
+        }
+    }
+
+    fun deleteHeading(id: Long) {
+        scope.launch {
+            db.withTransaction {
+                tasks.clearHeading(id)
+                headings.delete(id)
+            }
         }
     }
 

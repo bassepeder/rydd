@@ -224,7 +224,8 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
 
     val reorder = remember(listState) {
         ReorderState(listState) { from, to ->
-            from.key == to.key || screen == Screen.Today || (screen == Screen.Upcoming && to.header is SectionHeader.Day)
+            from.key == to.key || screen == Screen.Today || screen is Screen.Project ||
+                (screen == Screen.Upcoming && to.header is SectionHeader.Day)
         }
     }
     reorder.onMoved = { haptics.tick() }
@@ -275,6 +276,7 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
         store.move(task.id, order, inToday) { t ->
             when {
                 screen == Screen.Today -> t.copy(evening = header == SectionHeader.Evening)
+                screen is Screen.Project -> t.copy(headingId = (header as? SectionHeader.HeadingGroup)?.heading?.id)
                 screen == Screen.Upcoming && header is SectionHeader.Day && header.date != t.startDate ->
                     t.copy(start = Start.ANYTIME, startDate = header.date, evening = false)
                 else -> t
@@ -301,22 +303,41 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                 else -> Task(start = start)
             }
         }
+        is Screen.Project -> Task(
+            start = Start.ANYTIME,
+            projectId = screen.id,
+            headingId = (section.header as? SectionHeader.HeadingGroup)?.heading?.id,
+        )
         else -> spec.newTask?.invoke(today)
+    }
+
+    val headingEdge = if (screen is Screen.Project) with(density) { 72.dp.toPx() } else null
+
+    fun dropHeading(index: Int) {
+        val projectId = (screen as? Screen.Project)?.id ?: return
+        val section = sectionFor(baseRows, index, sections.firstOrNull()) ?: return
+        val after = (section.header as? SectionHeader.HeadingGroup)?.heading?.id
+        val takes = baseRows.drop(index)
+            .takeWhile { it !is ListRow.Header }
+            .mapNotNull { ((it as? ListRow.Item)?.entry as? Entry.TaskEntry)?.task?.id }
+        haptics.drop()
+        scope.launch { app.pendingHeading = store.addHeading(projectId, after, takes) }
     }
 
     val plusDrag = object : PlusDrag {
         override fun start(at: Offset) {
             plusDrop.active = true
-            plusDrop.update(at, baseRows, sections.firstOrNull(), ::allowsNew)
+            plusDrop.update(at, baseRows, sections.firstOrNull(), headingEdge, ::allowsNew)
         }
 
         override fun move(at: Offset) {
-            if (plusDrop.update(at, baseRows, sections.firstOrNull(), ::allowsNew)) haptics.tick()
+            if (plusDrop.update(at, baseRows, sections.firstOrNull(), headingEdge, ::allowsNew)) haptics.tick()
         }
 
         override fun end(at: Offset) {
             val index = plusDrop.gap
             val inbox = plusDrop.overInbox
+            val heading = plusDrop.headingMode
             plusDrop.reset()
             if (inbox) {
                 haptics.drop()
@@ -324,6 +345,10 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                 return
             }
             index ?: return
+            if (heading) {
+                dropHeading(index)
+                return
+            }
             val section = sectionFor(baseRows, index, sections.firstOrNull()) ?: return
             val template = templateFor(section) ?: return
             val inToday = screen == Screen.Today
@@ -411,7 +436,10 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .onGloballyPositioned { plusDrop.listTop = it.boundsInRoot().top }
+                .onGloballyPositioned {
+                    plusDrop.listTop = it.boundsInRoot().top
+                    plusDrop.listLeft = it.boundsInRoot().left
+                }
                 .reorderable(
                     state = reorder,
                     rows = { rowsOf(sections) to sections.firstOrNull() },
@@ -474,8 +502,20 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                         },
                     )
                 when (row) {
-                    is ListRow.Gap -> GapRow(rowModifier)
-                    is ListRow.Header -> SectionHeaderRow(
+                    is ListRow.Gap -> if (plusDrop.headingMode) HeadingGap(rowModifier) else GapRow(rowModifier)
+                    is ListRow.Header -> if (row.section.header is SectionHeader.HeadingGroup) {
+                        val heading = (row.section.header as SectionHeader.HeadingGroup).heading
+                        HeadingRow(
+                            heading = heading,
+                            autoFocus = app.pendingHeading == heading.id,
+                            onTitle = { title ->
+                                app.pendingHeading = null
+                                store.renameHeading(heading.id, title)
+                            },
+                            onDelete = { store.deleteHeading(heading.id) },
+                            modifier = rowModifier.graphicsLayer { alpha = 1f - 0.62f * dim },
+                        )
+                    } else SectionHeaderRow(
                         header = row.section.header!!,
                         today = today,
                         modifier = rowModifier.graphicsLayer { alpha = 1f - 0.62f * dim },
@@ -517,7 +557,7 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                     }
                 }
             }
-            if (sections.all { it.entries.isEmpty() } && screen != Screen.Upcoming) {
+            if (sections.all { it.entries.isEmpty() && it.header == null } && screen != Screen.Upcoming) {
                 item(key = "empty") { EmptyState(spec, Modifier.animateItem(placementSpec = placement)) }
             }
             if (openId != null) {
@@ -534,6 +574,12 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
         TopBar(title, collapsed, onBack = onBack, background = lerp(colors.canvas, colors.sunken, dim)) {
             val items = when {
                 project != null -> listOf(
+                    MenuItem(stringResource(R.string.action_new_heading), RyddIcons.Heading) {
+                        scope.launch {
+                            val last = s.headingsByProject[project.id]?.lastOrNull()?.id
+                            app.pendingHeading = store.addHeading(project.id, last, emptyList())
+                        }
+                    },
                     MenuItem(stringResource(R.string.action_complete_project), RyddIcons.Logbook) {
                         store.completeProject(project.id)
                     },

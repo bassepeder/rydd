@@ -36,25 +36,38 @@ class PlusDropState(private val listState: LazyListState) {
         private set
     var overInbox by mutableStateOf(false)
         private set
+    // Far enough left in a project it makes a heading instead.
+    var headingMode by mutableStateOf(false)
+        private set
+    var listLeft = 0f
     var pointerY = 0f
         private set
     var listTop = 0f
     var inboxCenter = Offset.Zero
     var inboxRadius = 0f
 
-    fun update(at: Offset, rows: List<ListRow>, first: ListSection?, allowed: (ListSection) -> Boolean): Boolean {
+    fun update(
+        at: Offset,
+        rows: List<ListRow>,
+        first: ListSection?,
+        headingEdge: Float?,
+        allowed: (ListSection) -> Boolean,
+    ): Boolean {
         pointerY = at.y - listTop
         val wasInbox = overInbox
+        val wasHeading = headingMode
         val before = gap
         overInbox = (at - inboxCenter).getDistance() < inboxRadius
+        headingMode = !overInbox && headingEdge != null && at.x - listLeft < headingEdge
         gap = if (overInbox) null else slotAt(at.y - listTop, rows, first, allowed)
-        return gap != before || overInbox != wasInbox
+        return gap != before || overInbox != wasInbox || headingMode != wasHeading
     }
 
     fun reset() {
         active = false
         gap = null
         overInbox = false
+        headingMode = false
     }
 
     private fun slotAt(y: Float, rows: List<ListRow>, first: ListSection?, allowed: (ListSection) -> Boolean): Int? {
