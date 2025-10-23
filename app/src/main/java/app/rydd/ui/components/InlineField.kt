@@ -20,6 +20,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
@@ -48,7 +49,9 @@ fun InlineField(
     val focus = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     var focused by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(autoFocus) { if (autoFocus) focus.requestFocus() }
+    // A closing menu still holds window focus and swallows the request.
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(autoFocus, windowFocused) { if (autoFocus && windowFocused) focus.requestFocus() }
     BasicTextField(
         value = field,
         onValueChange = {
