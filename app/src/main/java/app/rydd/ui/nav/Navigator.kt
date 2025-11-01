@@ -42,6 +42,7 @@ sealed interface Screen : Parcelable {
     @Parcelize data object Trash : Screen
     @Parcelize data class Project(val id: Long) : Screen
     @Parcelize data class Area(val id: Long) : Screen
+    @Parcelize data class Tag(val id: Long) : Screen
 }
 
 private val Screen.key get() = toString()

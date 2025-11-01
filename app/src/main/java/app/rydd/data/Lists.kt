@@ -125,6 +125,9 @@ object Lists {
         ListSection("projects", null, projects.map { Entry.ProjectEntry(it, 0f) }),
     )
 
+    fun tag(s: Snapshot, tagId: Long): List<ListSection> =
+        grouped(s, Search.tagged(s, tagId), s.projects.filter { it.isOpen })
+
     fun project(s: Snapshot, id: Long): List<ListSection> {
         val tasks = s.open().filter { it.projectId == id }
         val headings = s.headingsByProject[id].orEmpty()

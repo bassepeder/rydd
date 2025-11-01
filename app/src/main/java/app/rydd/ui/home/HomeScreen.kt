@@ -28,9 +28,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -49,8 +52,10 @@ import app.rydd.ui.components.Menu
 import app.rydd.ui.components.MenuItem
 import app.rydd.ui.components.PlusButton
 import app.rydd.ui.components.ProgressPie
+import app.rydd.ui.components.PullIndicator
 import app.rydd.ui.components.RyddIcons
 import app.rydd.ui.components.Text
+import app.rydd.ui.components.rememberPullToSearch
 import app.rydd.ui.nav.Screen
 import app.rydd.ui.theme.PreviewSurface
 import app.rydd.ui.theme.Rydd
@@ -73,7 +78,29 @@ fun HomeScreen(store: Store, app: AppState, open: (Screen) -> Unit) {
             .background(colors.canvas),
     ) {
         val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-        LazyColumn(contentPadding = PaddingValues(top = top + 24.dp, bottom = 140.dp)) {
+        val pull = rememberPullToSearch { app.quickFind = true }
+        PullIndicator(pull, Modifier.align(Alignment.TopCenter).padding(top = top + 8.dp))
+        LazyColumn(
+            modifier = Modifier.nestedScroll(pull).graphicsLayer { translationY = pull.pull },
+            contentPadding = PaddingValues(top = top + 12.dp, bottom = 140.dp),
+        ) {
+            item {
+                Row(
+                    Modifier
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.sunken)
+                        .clickable { app.quickFind = true }
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(RyddIcons.Search, tint = colors.inkTertiary, size = 18.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.search_placeholder), color = colors.inkTertiary)
+                }
+            }
+            item { Spacer(Modifier.height(14.dp)) }
             item {
                 val count = Lists.inbox(s).sumOf { it.entries.size }
                 HomeRow(stringResource(R.string.list_inbox), RyddIcons.Inbox, colors.accent, count) { open(Screen.Inbox) }

@@ -51,6 +51,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
@@ -82,10 +83,12 @@ import app.rydd.ui.components.MenuItem
 import app.rydd.ui.components.Overlay
 import app.rydd.ui.components.PlusButton
 import app.rydd.ui.components.PlusDrag
+import app.rydd.ui.components.PullIndicator
 import app.rydd.ui.components.RyddIcons
 import app.rydd.ui.components.Sheet
 import app.rydd.ui.components.Text
 import app.rydd.ui.components.rememberHaptics
+import app.rydd.ui.components.rememberPullToSearch
 import app.rydd.ui.nav.Screen
 import app.rydd.ui.schedule.PickerMode
 import app.rydd.ui.schedule.WhenPicker
@@ -124,6 +127,7 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
     val haptics = rememberHaptics()
     val project = (screen as? Screen.Project)?.let { s.projectsById[it.id] }
     val area = (screen as? Screen.Area)?.let { s.areasById[it.id] }
+    val tag = (screen as? Screen.Tag)?.let { s.tagsById[it.id] }
 
     // Completed or deleted while open.
     if (snapshot != null && ((screen is Screen.Project && project == null) || (screen is Screen.Area && area == null))) {
@@ -140,6 +144,7 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
         Screen.Trash -> Lists.trash(s, trashedTasks, trashedProjects)
         is Screen.Project -> Lists.project(s, screen.id)
         is Screen.Area -> Lists.area(s, screen.id)
+        is Screen.Tag -> Lists.tag(s, screen.id)
         Screen.Home -> emptyList()
     }
     var tagFilter by rememberSaveable { mutableStateOf(emptySet<Long>()) }
@@ -159,6 +164,7 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
     val title = spec.title?.let { stringResource(it) }
         ?: project?.title?.ifEmpty { stringResource(R.string.project_untitled) }
         ?: area?.title?.ifEmpty { stringResource(R.string.area_untitled) }
+        ?: tag?.title
         ?: ""
 
     var openId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -175,6 +181,7 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
     val listState = rememberLazyListState()
+    val pull = rememberPullToSearch { app.quickFind = true }
     val collapsed by remember {
         derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 40 }
     }
@@ -436,6 +443,8 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
+                .nestedScroll(pull)
+                .graphicsLayer { translationY = pull.pull }
                 .onGloballyPositioned {
                     plusDrop.listTop = it.boundsInRoot().top
                     plusDrop.listLeft = it.boundsInRoot().left
@@ -571,6 +580,7 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                 }
             }
         }
+        PullIndicator(pull, Modifier.align(Alignment.TopCenter).padding(top = top))
         TopBar(title, collapsed, onBack = onBack, background = lerp(colors.canvas, colors.sunken, dim)) {
             val items = when {
                 project != null -> listOf(

@@ -15,6 +15,7 @@
     <string name="empty_anytime">Nothing here.</string>
     <string name="empty_someday">No someday plans.</string>
     <string name="empty_logbook">Finished to-dos end up here.</string>
+    <string name="empty_tag">Nothing open has this tag.</string>
     <string name="empty_trash">The Trash is empty. Things you delete stay here for 30 days.</string>
 
     <string name="section_evening">This Evening</string>
@@ -47,6 +48,17 @@
     <string name="tags_search">Find or create a tag</string>
     <string name="tags_create">Create “%1$s”</string>
     <string name="tags_done">Done</string>
+
+    <string name="search_placeholder">Quick Find</string>
+    <string name="search_lists">Lists</string>
+    <string name="search_projects">Projects</string>
+    <string name="search_areas">Areas</string>
+    <string name="search_tags">Tags</string>
+    <string name="search_tasks">To-Dos</string>
+    <string name="search_recent">Recent</string>
+    <string name="search_continue">Continue search in notes, checklists and the Logbook</string>
+    <string name="search_nothing">Nothing found for “%1$s”</string>
+    <string name="search_release">Release to search</string>
 
     <string name="task_untitled">New To-Do</string>
     <string name="project_untitled">New Project</string>
