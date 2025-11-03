@@ -1,6 +1,8 @@
 package app.rydd.ui.schedule
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -42,16 +44,19 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import app.rydd.R
 import app.rydd.data.DateParser
+import app.rydd.data.Suggestion
 import app.rydd.data.When
 import app.rydd.ui.components.Icon
 import app.rydd.ui.components.RyddIcons
 import app.rydd.ui.components.Text
 import app.rydd.ui.format.dayLabel
 import app.rydd.ui.format.shortDate
+import app.rydd.ui.format.timeLabel
 import app.rydd.ui.theme.PreviewSurface
 import app.rydd.ui.theme.Rydd
 import app.rydd.ui.theme.ThemePreviews
 import java.time.LocalDate
+import java.time.LocalTime
 
 enum class PickerMode { When, Deadline }
 
@@ -61,13 +66,21 @@ fun WhenPicker(
     current: When?,
     today: LocalDate,
     onPick: (When?) -> Unit,
+    reminder: LocalTime? = null,
+    onReminder: ((LocalTime?) -> Unit)? = null,
 ) {
     val colors = Rydd.colors
     val locale = LocalConfiguration.current.locales[0]
     val parser = remember(locale) { DateParser(locale) }
     var query by remember { mutableStateOf("") }
+    var editingReminder by remember { mutableStateOf(false) }
+    var reminderTime by remember { mutableStateOf(reminder ?: nextHour()) }
     val suggestions = remember(query, today) {
-        parser.suggest(query, today).map { it.choice }.filter { mode == PickerMode.When || it is When.On || it == When.Today }
+        parser.suggest(query, today).filter { mode == PickerMode.When || it.choice is When.On || it.choice == When.Today }
+    }
+    fun pick(suggestion: Suggestion) {
+        onPick(suggestion.choice)
+        if (suggestion.time != null && onReminder != null && suggestion.choice != When.Someday) onReminder(suggestion.time)
     }
     val shape = RoundedCornerShape(18.dp)
 
@@ -78,14 +91,31 @@ fun WhenPicker(
             .shadow(24.dp, shape, ambientColor = colors.scrim, spotColor = colors.scrim)
             .clip(shape)
             .background(colors.surface)
+            .animateContentSize(spring(dampingRatio = 0.9f, stiffness = 600f))
             .padding(vertical = 14.dp),
     ) {
         Text(
-            stringResource(if (mode == PickerMode.When) R.string.when_title else R.string.deadline_title),
+            stringResource(
+                when {
+                    editingReminder -> R.string.reminder_title
+                    mode == PickerMode.When -> R.string.when_title
+                    else -> R.string.deadline_title
+                },
+            ),
             style = Rydd.type.title,
             modifier = Modifier.align(Alignment.CenterHorizontally),
         )
-        SearchField(query, onQuery = { query = it }, onSubmit = { suggestions.firstOrNull()?.let(onPick) })
+        if (editingReminder && onReminder != null) {
+            ReminderEditor(
+                time = reminderTime,
+                onChange = { reminderTime = it },
+                hasReminder = reminder != null,
+                onRemove = { onReminder(null) },
+                onSet = { onReminder(reminderTime) },
+            )
+            return@Column
+        }
+        SearchField(query, onQuery = { query = it }, onSubmit = { suggestions.firstOrNull()?.let(::pick) })
 
         AnimatedContent(
             targetState = query.isBlank(),
@@ -128,11 +158,19 @@ fun WhenPicker(
                             modifier = Modifier.padding(20.dp),
                         )
                     }
-                    for (choice in suggestions) SuggestionRow(choice, today) { onPick(choice) }
+                    for (suggestion in suggestions) SuggestionRow(suggestion, today) { pick(suggestion) }
                 }
             }
         }
 
+        if (onReminder != null && query.isBlank() && current != When.Someday) {
+            PickRow(
+                RyddIcons.Reminder,
+                colors.inkSecondary,
+                reminder?.let { stringResource(R.string.reminder_at, timeLabel(it)) } ?: stringResource(R.string.reminder_add),
+                selected = false,
+            ) { editingReminder = true }
+        }
         if (current != null) {
             Box(
                 Modifier
@@ -205,8 +243,9 @@ private fun PickRow(icon: ImageVector, tint: Color, label: String, selected: Boo
 }
 
 @Composable
-private fun SuggestionRow(choice: When, today: LocalDate, onClick: () -> Unit) {
+private fun SuggestionRow(suggestion: Suggestion, today: LocalDate, onClick: () -> Unit) {
     val colors = Rydd.colors
+    val choice = suggestion.choice
     val (icon, tint) = when (choice) {
         When.Today -> RyddIcons.Today to colors.today
         When.Evening -> RyddIcons.Evening to colors.evening
@@ -230,11 +269,51 @@ private fun SuggestionRow(choice: When, today: LocalDate, onClick: () -> Unit) {
     ) {
         Icon(icon, tint = tint, size = 20.dp)
         Text(label, style = Rydd.type.bodyStrong, modifier = Modifier.weight(1f))
-        if (choice is When.On && label != shortDate(choice.date, today)) {
-            Text(shortDate(choice.date, today), style = Rydd.type.secondary, color = colors.inkTertiary)
+        val detail = listOfNotNull(
+            (choice as? When.On)?.date?.let { shortDate(it, today) }?.takeIf { it != label },
+            suggestion.time?.let { timeLabel(it) },
+        ).joinToString(" · ")
+        if (detail.isNotEmpty()) Text(detail, style = Rydd.type.secondary, color = colors.inkTertiary)
+    }
+}
+
+@Composable
+private fun ReminderEditor(
+    time: LocalTime,
+    onChange: (LocalTime) -> Unit,
+    hasReminder: Boolean,
+    onRemove: () -> Unit,
+    onSet: () -> Unit,
+) {
+    val colors = Rydd.colors
+    Column(Modifier.padding(top = 10.dp)) {
+        TimeWheel(time, onChange)
+        Row(Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (hasReminder) {
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(colors.sunken)
+                        .clickable(onClick = onRemove)
+                        .padding(vertical = 11.dp),
+                    contentAlignment = Alignment.Center,
+                ) { Text(stringResource(R.string.reminder_remove), style = Rydd.type.bodyStrong, color = colors.inkSecondary) }
+            }
+            Box(
+                Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(colors.accent)
+                    .clickable(onClick = onSet)
+                    .padding(vertical = 11.dp),
+                contentAlignment = Alignment.Center,
+            ) { Text(stringResource(R.string.reminder_set), style = Rydd.type.bodyStrong, color = colors.onAccent) }
         }
     }
 }
+
+private fun nextHour(): LocalTime = LocalTime.now().plusHours(1).withMinute(0).withSecond(0).withNano(0)
 
 @Composable
 internal fun DayDot(selected: Boolean, content: @Composable () -> Unit) {

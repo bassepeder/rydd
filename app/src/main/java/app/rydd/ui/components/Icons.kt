@@ -116,6 +116,12 @@ object RyddIcons {
     val DeadlineFilled by lazy {
         icon("M6 21V4", fills = listOf("M6 4H17.6Q18.4 4 18 4.7L15.9 8.25L18 11.8Q18.4 12.5 17.6 12.5H6Z"))
     }
+    val Reminder by lazy {
+        icon(
+            "M5 17.5L6.5 16V11A5.5 5.5 0 0 1 17.5 11V16L19 17.5Z",
+            "M10 20.3A2.2 2.2 0 0 0 14 20.3",
+        )
+    }
     val Search by lazy { icon("M17 10.5A6.5 6.5 0 1 1 4 10.5A6.5 6.5 0 1 1 17 10.5Z", "M15.3 15.3L20 20") }
     val Plus by lazy { icon("M12 5V19M5 12H19") }
     val Close by lazy { icon("M6.5 6.5L17.5 17.5M17.5 6.5L6.5 17.5") }

@@ -67,10 +67,12 @@ import app.rydd.ui.format.dayLabel
 import app.rydd.ui.format.deadlineLabel
 import app.rydd.ui.format.shortDate
 import app.rydd.ui.format.tagLabel
+import app.rydd.ui.format.timeLabel
 import app.rydd.ui.theme.PreviewSurface
 import app.rydd.ui.theme.Rydd
 import app.rydd.ui.theme.ThemePreviews
 import java.time.LocalDate
+import java.time.LocalTime
 
 private val OpenSpring = spring<Float>(dampingRatio = 0.86f, stiffness = 420f)
 
@@ -85,6 +87,7 @@ class TaskActions(
     val pickDeadline: (Task) -> Unit,
     val schedule: (Task, When?) -> Unit,
     val deadline: (Task, LocalDate?) -> Unit,
+    val reminder: (Task, LocalTime?) -> Unit,
     val select: (Task) -> Unit,
     val addItem: (Task, after: Long?, created: (Long) -> Unit) -> Unit,
     val editItem: (ChecklistItem, (ChecklistItem) -> ChecklistItem) -> Unit,
@@ -291,6 +294,9 @@ private fun ClosedTitle(task: Task, checklist: List<ChecklistItem>, tags: List<T
         if (task.notes.isNotBlank()) {
             Icon(RyddIcons.Notes, tint = colors.inkTertiary, size = 14.dp, modifier = Modifier.padding(start = 6.dp))
         }
+        if (task.reminder != null && task.isOpen) {
+            Icon(RyddIcons.Reminder, tint = colors.inkTertiary, size = 13.dp, modifier = Modifier.padding(start = 6.dp))
+        }
         if (checklist.isNotEmpty()) {
             Icon(RyddIcons.Checklist, tint = colors.inkTertiary, size = 14.dp, modifier = Modifier.padding(start = 6.dp, end = 3.dp))
             Text("${checklist.count { it.done }}/${checklist.size}", style = Rydd.type.caption, color = colors.inkTertiary)
@@ -350,7 +356,15 @@ private fun CardDetails(task: Task, checklist: List<ChecklistItem>, tags: List<T
                 When.Someday -> Triple(RyddIcons.Someday, colors.someday, stringResource(R.string.when_someday))
                 is When.On -> Triple(RyddIcons.Upcoming, colors.upcoming, dayLabel(choice.date, today))
             }
-            Attribute(icon, tint, label, onClick = { actions.pickWhen(task) }, onClear = { actions.schedule(task, null) })
+            val reminder = task.reminder
+            Attribute(
+                icon,
+                tint,
+                if (reminder != null && choice != When.Someday) stringResource(R.string.when_with_time, label, timeLabel(reminder)) else label,
+                onClick = { actions.pickWhen(task) },
+                onClear = { actions.schedule(task, null) },
+                trailingIcon = if (reminder != null) RyddIcons.Reminder else null,
+            )
         }
         val deadline = task.deadline
         if (deadline != null) {
@@ -382,6 +396,7 @@ private fun Attribute(
     onClear: () -> Unit,
     trailing: String? = null,
     trailingColor: Color = Rydd.colors.inkTertiary,
+    trailingIcon: ImageVector? = null,
 ) {
     Row(
         Modifier
@@ -395,6 +410,7 @@ private fun Attribute(
         Spacer(Modifier.width(10.dp))
         Text(label, style = Rydd.type.bodyStrong, modifier = Modifier.weight(1f), maxLines = 1)
         if (trailing != null) Text(trailing, style = Rydd.type.secondary, color = trailingColor)
+        if (trailingIcon != null) Icon(trailingIcon, tint = Rydd.colors.inkTertiary, size = 15.dp)
         Box(
             Modifier
                 .size(36.dp)
@@ -454,6 +470,7 @@ private fun TaskRowPreview() {
         pickDeadline = {},
         schedule = { _, _ -> },
         deadline = { _, _ -> },
+        reminder = { _, _ -> },
         select = {},
         addItem = { _, _, _ -> },
         editItem = { _, _ -> },
@@ -525,6 +542,7 @@ private fun OpenTaskPreview() {
         pickDeadline = {},
         schedule = { _, _ -> },
         deadline = { _, _ -> },
+        reminder = { _, _ -> },
         select = {},
         addItem = { _, _, _ -> },
         editItem = { _, _ -> },

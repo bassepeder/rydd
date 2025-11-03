@@ -31,6 +31,12 @@
     <string name="when_clear">Clear</string>
     <string name="when_search">Type a date, like fri or in 3 days</string>
     <string name="when_nothing">No dates match</string>
+    <string name="reminder_title">Reminder</string>
+    <string name="reminder_add">Add Reminder</string>
+    <string name="reminder_at">Reminder at %1$s</string>
+    <string name="reminder_set">Set</string>
+    <string name="reminder_remove">Remove</string>
+    <string name="when_with_time">%1$s at %2$s</string>
     <string name="deadline_title">Deadline</string>
     <string name="deadline_on">Deadline: %1$s</string>
     <string name="deadline_today">Due today</string>

@@ -13,6 +13,8 @@ import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
 
 class Store(
     private val db: RyddDatabase,
@@ -103,6 +105,8 @@ class Store(
     fun move(id: Long, order: Double, inToday: Boolean, change: (Task) -> Task = { it }) = edit(id) {
         change(if (inToday) it.copy(todayOrder = order) else it.copy(sortOrder = order))
     }
+
+    fun setReminder(id: Long, time: LocalTime?) = edit(id) { it.reminding(time, LocalDateTime.now()) }
 
     fun setDeadline(ids: List<Long>, deadline: LocalDate?) = editAll(ids) { it.copy(deadline = deadline) }
 

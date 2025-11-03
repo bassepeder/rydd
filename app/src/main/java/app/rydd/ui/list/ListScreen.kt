@@ -420,6 +420,7 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
             },
             schedule = { task, choice -> store.schedule(listOf(task.id), choice) },
             deadline = { task, date -> store.setDeadline(listOf(task.id), date) },
+            reminder = { task, time -> store.setReminder(task.id, time) },
             select = { task -> toggleSelected(task.id) },
             addItem = { task, after, created -> scope.launch { created(store.addChecklistItem(task.id, after)) } },
             editItem = { item, change -> store.editChecklistItem(item.id, change) },
@@ -785,6 +786,15 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                     else -> single.deadline?.let { When.On(it) }
                 },
                 today = today,
+                reminder = single?.reminder,
+                onReminder = if (single != null && mode == PickerMode.When) {
+                    { time ->
+                        picker = null
+                        store.setReminder(single.id, time)
+                    }
+                } else {
+                    null
+                },
                 onPick = { choice ->
                     val ids = pickerTasks.map { it.id }
                     picker = null

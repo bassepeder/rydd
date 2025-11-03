@@ -8,7 +8,9 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import app.rydd.R
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 import java.util.Locale
@@ -59,3 +61,7 @@ fun deadlineLabel(deadline: LocalDate, today: LocalDate): String {
 @Composable
 @ReadOnlyComposable
 fun shortDate(date: LocalDate, today: LocalDate): String = shortDate(date, today, locale())
+
+@Composable
+@ReadOnlyComposable
+fun timeLabel(time: LocalTime): String = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale()).format(time)
