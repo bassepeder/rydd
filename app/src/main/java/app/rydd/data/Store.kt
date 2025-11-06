@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -20,6 +22,13 @@ class Store(
     private val db: RyddDatabase,
     private val scope: CoroutineScope,
 ) {
+    // One write at a time, or two quick edits to a to-do can undo each other.
+    private val writes = Mutex()
+
+    private fun write(block: suspend () -> Unit) {
+        scope.launch { writes.withLock { block() } }
+    }
+
     private val tasks = db.tasks()
     private val projects = db.projects()
     private val areas = db.areas()
@@ -88,7 +97,7 @@ class Store(
 
     // Newly scheduled for today goes to the top.
     fun schedule(ids: List<Long>, choice: When?) {
-        scope.launch {
+        write {
             val top = (tasks.minTodayOrder() ?: 0.0) - 1
             val day = today.value
             tasks.updateAll(
@@ -117,19 +126,19 @@ class Store(
     fun moveTo(ids: List<Long>, destination: Destination) = editAll(ids) { it.movedTo(destination) }
 
     fun trash(ids: List<Long>) {
-        scope.launch { tasks.trash(ids, Instant.now()) }
+        write { tasks.trash(ids, Instant.now()) }
     }
 
     fun restore(ids: List<Long>) {
-        scope.launch { tasks.restore(ids) }
+        write { tasks.restore(ids) }
     }
 
     fun deleteForever(ids: List<Long>) {
-        scope.launch { tasks.deleteAll(ids) }
+        write { tasks.deleteAll(ids) }
     }
 
     fun emptyTrash() {
-        scope.launch {
+        write {
             val far = Instant.now().plusSeconds(60)
             db.withTransaction {
                 tasks.purgeTrash(far)
@@ -139,7 +148,7 @@ class Store(
     }
 
     fun duplicate(ids: List<Long>) {
-        scope.launch {
+        write {
             db.withTransaction {
                 for (task in tasks.getAll(ids)) {
                     val copy = tasks.insert(task.copy(id = 0, sortOrder = task.sortOrder + 0.001, createdAt = Instant.now()))
@@ -155,11 +164,11 @@ class Store(
     }
 
     fun deleteIfBlank(id: Long) {
-        scope.launch { tasks.deleteIfBlank(id) }
+        write { tasks.deleteIfBlank(id) }
     }
 
     init {
-        scope.launch {
+        write {
             // A to-do left empty when the app was killed mid-edit.
             tasks.deleteBlank()
             val monthAgo = Instant.now() - Duration.ofDays(30)
@@ -180,14 +189,14 @@ class Store(
     }
 
     fun editChecklistItem(id: Long, change: (ChecklistItem) -> ChecklistItem) {
-        scope.launch {
-            val item = checklist.get(id) ?: return@launch
+        write {
+            val item = checklist.get(id) ?: return@write
             checklist.update(change(item))
         }
     }
 
     fun deleteChecklistItem(id: Long) {
-        scope.launch { checklist.delete(id) }
+        write { checklist.delete(id) }
     }
 
     suspend fun addTag(title: String): Long {
@@ -196,7 +205,7 @@ class Store(
     }
 
     fun setTagged(taskIds: List<Long>, tagId: Long, tagged: Boolean) {
-        scope.launch {
+        write {
             if (tagged) tagDao.tag(taskIds.map { TaskTag(it, tagId) }) else tagDao.untag(taskIds, tagId)
         }
     }
@@ -219,14 +228,14 @@ class Store(
     }
 
     fun renameHeading(id: Long, title: String) {
-        scope.launch {
-            val heading = headings.get(id) ?: return@launch
+        write {
+            val heading = headings.get(id) ?: return@write
             headings.update(heading.copy(title = title))
         }
     }
 
     fun deleteHeading(id: Long) {
-        scope.launch {
+        write {
             db.withTransaction {
                 tasks.clearHeading(id)
                 headings.delete(id)
@@ -238,14 +247,14 @@ class Store(
         projects.insert(Project(areaId = areaId, sortOrder = (projects.maxSortOrder() ?: 0.0) + 1))
 
     fun editProject(id: Long, change: (Project) -> Project) {
-        scope.launch {
-            val project = projects.get(id) ?: return@launch
+        write {
+            val project = projects.get(id) ?: return@write
             projects.update(change(project))
         }
     }
 
     fun completeProject(id: Long) {
-        scope.launch {
+        write {
             val now = Instant.now()
             db.withTransaction {
                 val project = projects.get(id) ?: return@withTransaction
@@ -256,7 +265,7 @@ class Store(
     }
 
     fun trashProject(id: Long) {
-        scope.launch {
+        write {
             val now = Instant.now()
             db.withTransaction {
                 val project = projects.get(id) ?: return@withTransaction
@@ -268,7 +277,7 @@ class Store(
 
     // Only the to-dos trashed together with the project, not ones deleted from it earlier.
     fun restoreProject(id: Long) {
-        scope.launch {
+        write {
             db.withTransaction {
                 val project = projects.get(id) ?: return@withTransaction
                 project.trashedAt?.let { tasks.restoreAllIn(id, it) }
@@ -280,15 +289,15 @@ class Store(
     suspend fun addArea(): Long = areas.insert(Area(sortOrder = (areas.maxSortOrder() ?: 0.0) + 1))
 
     fun editArea(id: Long, change: (Area) -> Area) {
-        scope.launch {
-            val area = areas.get(id) ?: return@launch
+        write {
+            val area = areas.get(id) ?: return@write
             areas.update(change(area))
         }
     }
 
     // Areas aren't trashed, so their projects and to-dos go to the Trash on their own.
     fun deleteArea(id: Long) {
-        scope.launch {
+        write {
             val now = Instant.now()
             db.withTransaction {
                 tasks.trashAllInArea(id, now)
@@ -302,12 +311,12 @@ class Store(
     }
 
     private fun editAll(ids: List<Long>, change: (Task) -> Task) {
-        scope.launch { tasks.updateAll(tasks.getAll(ids).map(change)) }
+        write { tasks.updateAll(tasks.getAll(ids).map(change)) }
     }
 
     private fun edit(id: Long, change: (Task) -> Task) {
-        scope.launch {
-            val task = tasks.get(id) ?: return@launch
+        write {
+            val task = tasks.get(id) ?: return@write
             tasks.update(change(task))
         }
     }
