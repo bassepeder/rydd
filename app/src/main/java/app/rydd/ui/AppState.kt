@@ -17,6 +17,9 @@ class AppState {
 
     var quickFind by mutableStateOf(false)
 
+    // Ask for notifications the first time a reminder is set.
+    var askNotifications by mutableStateOf(false)
+
     val recent = mutableStateListOf<Screen>()
 
     fun visited(screen: Screen) {

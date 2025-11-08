@@ -420,7 +420,10 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
             },
             schedule = { task, choice -> store.schedule(listOf(task.id), choice) },
             deadline = { task, date -> store.setDeadline(listOf(task.id), date) },
-            reminder = { task, time -> store.setReminder(task.id, time) },
+            reminder = { task, time ->
+                store.setReminder(task.id, time)
+                if (time != null) app.askNotifications = true
+            },
             select = { task -> toggleSelected(task.id) },
             addItem = { task, after, created -> scope.launch { created(store.addChecklistItem(task.id, after)) } },
             editItem = { item, change -> store.editChecklistItem(item.id, change) },
@@ -791,6 +794,7 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                     { time ->
                         picker = null
                         store.setReminder(single.id, time)
+                        if (time != null) app.askNotifications = true
                     }
                 } else {
                     null

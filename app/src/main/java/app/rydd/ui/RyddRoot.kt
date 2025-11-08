@@ -1,5 +1,10 @@
 package app.rydd.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
@@ -7,10 +12,14 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.rydd.data.Home
 import app.rydd.data.Store
 import app.rydd.data.home
@@ -21,12 +30,33 @@ import app.rydd.ui.nav.Screen
 import app.rydd.ui.nav.StackHost
 import app.rydd.ui.nav.rememberNavigator
 import app.rydd.ui.search.QuickFind
+import kotlinx.coroutines.flow.MutableStateFlow
 
 @Composable
-fun RyddRoot(store: Store) {
+fun RyddRoot(store: Store, openTask: MutableStateFlow<Long?>) {
     val navigator = rememberNavigator()
     val app = remember { AppState() }
     LaunchedEffect(navigator.top) { app.visited(navigator.top) }
+
+    val requested by openTask.collectAsStateWithLifecycle()
+    LaunchedEffect(requested) {
+        val id = requested ?: return@LaunchedEffect
+        openTask.value = null
+        val task = store.task(id) ?: return@LaunchedEffect
+        app.quickFind = false
+        app.pendingOpen = id
+        val screen = screenFor(task.home(store.today.value))
+        if (screen != navigator.top) navigator.push(screen)
+    }
+
+    val context = LocalContext.current
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    LaunchedEffect(app.askNotifications) {
+        if (!app.askNotifications) return@LaunchedEffect
+        app.askNotifications = false
+        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        if (Build.VERSION.SDK_INT >= 33 && !granted) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
     Box(Modifier.fillMaxSize()) {
         StackHost(navigator) { screen ->
             when (screen) {

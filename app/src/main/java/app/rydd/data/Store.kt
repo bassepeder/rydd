@@ -115,6 +115,12 @@ class Store(
         change(if (inToday) it.copy(todayOrder = order) else it.copy(sortOrder = order))
     }
 
+    suspend fun task(id: Long): Task? = tasks.get(id)
+
+    fun snooze(id: Long, date: LocalDate, time: LocalTime?) = edit(id) {
+        it.copy(start = Start.ANYTIME, startDate = date, reminder = time ?: it.reminder)
+    }
+
     fun setReminder(id: Long, time: LocalTime?) = edit(id) { it.reminding(time, LocalDateTime.now()) }
 
     fun setDeadline(ids: List<Long>, deadline: LocalDate?) = editAll(ids) { it.copy(deadline = deadline) }
