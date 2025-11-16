@@ -35,6 +35,11 @@ class Reminders(private val context: Context, private val store: Store, private 
         }
     }
 
+    // Alarms don't survive a reboot or a clock change. Inexact ones should also turn exact once that's allowed.
+    fun rescheduleAll() {
+        store.snapshot.value?.let { sync(due(it), all = true) }
+    }
+
     private fun due(s: Snapshot): Map<Long, Long> {
         val now = System.currentTimeMillis()
         return s.tasks
@@ -46,10 +51,10 @@ class Reminders(private val context: Context, private val store: Store, private 
     }
 
     @Synchronized
-    private fun sync(wanted: Map<Long, Long>) {
+    private fun sync(wanted: Map<Long, Long>, all: Boolean = false) {
         for (id in scheduled.keys - wanted.keys) alarms.cancel(pendingIntent(id))
         for ((id, at) in wanted) {
-            if (scheduled[id] == at) continue
+            if (!all && scheduled[id] == at) continue
             if (alarms.canScheduleExactAlarms()) {
                 alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pendingIntent(id))
             } else {
