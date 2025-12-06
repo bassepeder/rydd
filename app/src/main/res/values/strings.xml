@@ -37,6 +37,46 @@
     <string name="reminder_set">Set</string>
     <string name="reminder_remove">Remove</string>
     <string name="when_with_time">%1$s at %2$s</string>
+    <string name="repeat_title">Repeat</string>
+    <string name="repeat_on_schedule">On a schedule</string>
+    <string name="repeat_after_completion">After completion</string>
+    <string name="repeat_every">Every</string>
+    <string name="repeat_stop">Stop Repeating</string>
+    <string name="repeat_after_summary">%1$s after it’s done</string>
+    <string name="repeat_on_days">%1$s on %2$s</string>
+    <string name="action_repeat">Repeat…</string>
+    <plurals name="repeat_every_day">
+        <item quantity="one">Every day</item>
+        <item quantity="other">Every %d days</item>
+    </plurals>
+    <plurals name="repeat_every_week">
+        <item quantity="one">Every week</item>
+        <item quantity="other">Every %d weeks</item>
+    </plurals>
+    <plurals name="repeat_every_month">
+        <item quantity="one">Every month</item>
+        <item quantity="other">Every %d months</item>
+    </plurals>
+    <plurals name="repeat_every_year">
+        <item quantity="one">Every year</item>
+        <item quantity="other">Every %d years</item>
+    </plurals>
+    <plurals name="repeat_unit_day">
+        <item quantity="one">Day</item>
+        <item quantity="other">Days</item>
+    </plurals>
+    <plurals name="repeat_unit_week">
+        <item quantity="one">Week</item>
+        <item quantity="other">Weeks</item>
+    </plurals>
+    <plurals name="repeat_unit_month">
+        <item quantity="one">Month</item>
+        <item quantity="other">Months</item>
+    </plurals>
+    <plurals name="repeat_unit_year">
+        <item quantity="one">Year</item>
+        <item quantity="other">Years</item>
+    </plurals>
     <string name="deadline_title">Deadline</string>
     <string name="deadline_on">Deadline: %1$s</string>
     <string name="deadline_today">Due today</string>

@@ -11,7 +11,7 @@ Rydd means "tidy up" in Norwegian.
 - Inbox, Today with This Evening, Upcoming, Anytime, Someday and the Logbook
 - Projects with headings, and areas
 - To-dos that open in place, with notes, checklists and tags
-- Dates and deadlines, and typing dates like `fri` or `in 3 days`
+- Dates, deadlines and repeating to-dos, and typing dates like `fri` or `in 3 days`
 - Reminders you can complete or snooze from the notification
 - Swipe to schedule or select, press and hold to reorder, and drag the plus button to place a new to-do
 - Pull down on a list to search

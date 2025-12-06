@@ -21,6 +21,8 @@ data class Task(
     val startDate: LocalDate? = null,
     val evening: Boolean = false,
     val reminder: LocalTime? = null,
+    val repeat: String? = null,
+    val repeatedFrom: Long? = null,
     val deadline: LocalDate? = null,
     val projectId: Long? = null,
     val headingId: Long? = null,
@@ -33,6 +35,8 @@ data class Task(
     val createdAt: Instant = Instant.now(),
 ) {
     val isOpen get() = status == TaskStatus.OPEN
+
+    val repeatRule: RepeatRule? get() = RepeatRule.decode(repeat)
 
     fun whenChoice(today: LocalDate): When? = when {
         start == Start.SOMEDAY -> When.Someday

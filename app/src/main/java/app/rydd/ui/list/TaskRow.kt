@@ -68,6 +68,7 @@ import app.rydd.ui.format.deadlineLabel
 import app.rydd.ui.format.shortDate
 import app.rydd.ui.format.tagLabel
 import app.rydd.ui.format.timeLabel
+import app.rydd.ui.schedule.repeatSummary
 import app.rydd.ui.theme.PreviewSurface
 import app.rydd.ui.theme.Rydd
 import app.rydd.ui.theme.ThemePreviews
@@ -93,6 +94,8 @@ class TaskActions(
     val editItem: (ChecklistItem, (ChecklistItem) -> ChecklistItem) -> Unit,
     val deleteItem: (ChecklistItem) -> Unit,
     val pickTags: (Task) -> Unit,
+    val pickRepeat: (Task) -> Unit,
+    val stopRepeat: (Task) -> Unit,
 )
 
 @Composable
@@ -294,6 +297,9 @@ private fun ClosedTitle(task: Task, checklist: List<ChecklistItem>, tags: List<T
         if (task.notes.isNotBlank()) {
             Icon(RyddIcons.Notes, tint = colors.inkTertiary, size = 14.dp, modifier = Modifier.padding(start = 6.dp))
         }
+        if (task.repeat != null) {
+            Icon(RyddIcons.Repeat, tint = colors.inkTertiary, size = 13.dp, modifier = Modifier.padding(start = 6.dp))
+        }
         if (task.reminder != null && task.isOpen) {
             Icon(RyddIcons.Reminder, tint = colors.inkTertiary, size = 13.dp, modifier = Modifier.padding(start = 6.dp))
         }
@@ -364,6 +370,16 @@ private fun CardDetails(task: Task, checklist: List<ChecklistItem>, tags: List<T
                 onClick = { actions.pickWhen(task) },
                 onClear = { actions.schedule(task, null) },
                 trailingIcon = if (reminder != null) RyddIcons.Reminder else null,
+            )
+        }
+        val rule = task.repeatRule
+        if (rule != null) {
+            Attribute(
+                RyddIcons.Repeat,
+                colors.inkSecondary,
+                repeatSummary(rule),
+                onClick = { actions.pickRepeat(task) },
+                onClear = { actions.stopRepeat(task) },
             )
         }
         val deadline = task.deadline
@@ -456,6 +472,29 @@ private fun SelectionMark(selected: Boolean, modifier: Modifier = Modifier) {
     }
 }
 
+// Not editable, it isn't a real to-do yet.
+@Composable
+fun RepeatRow(task: Task, modifier: Modifier = Modifier) {
+    val colors = Rydd.colors
+    Row(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = 46.dp)
+            .padding(start = 6.dp, end = 20.dp)
+            .graphicsLayer { alpha = 0.5f },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(CheckState.Open, onToggle = {}, dashed = true)
+        Text(
+            task.title.ifEmpty { stringResource(R.string.task_untitled) },
+            color = colors.inkSecondary,
+            modifier = Modifier.weight(1f, fill = false),
+            maxLines = 1,
+        )
+        Icon(RyddIcons.Repeat, tint = colors.inkTertiary, size = 13.dp, modifier = Modifier.padding(start = 6.dp))
+    }
+}
+
 @ThemePreviews
 @Composable
 private fun TaskRowPreview() {
@@ -476,6 +515,8 @@ private fun TaskRowPreview() {
         editItem = { _, _ -> },
         deleteItem = {},
         pickTags = {},
+        pickRepeat = {},
+        stopRepeat = {},
     )
     PreviewSurface {
         Column {
@@ -548,6 +589,8 @@ private fun OpenTaskPreview() {
         editItem = { _, _ -> },
         deleteItem = {},
         pickTags = {},
+        pickRepeat = {},
+        stopRepeat = {},
     )
     PreviewSurface {
         TaskRow(

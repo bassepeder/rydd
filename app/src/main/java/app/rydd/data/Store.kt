@@ -17,6 +17,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.temporal.ChronoUnit
 
 class Store(
     private val db: RyddDatabase,
@@ -125,8 +126,44 @@ class Store(
 
     fun setDeadline(ids: List<Long>, deadline: LocalDate?) = editAll(ids) { it.copy(deadline = deadline) }
 
-    fun setStatus(ids: List<Long>, status: TaskStatus) = editAll(ids) {
-        it.copy(status = status, completedAt = if (status == TaskStatus.OPEN) null else Instant.now())
+    fun setStatus(ids: List<Long>, status: TaskStatus) = write {
+        val now = Instant.now()
+        db.withTransaction {
+            for (task in tasks.getAll(ids)) {
+                tasks.update(task.copy(status = status, completedAt = if (status == TaskStatus.OPEN) null else now))
+                val wasOpen = task.status == TaskStatus.OPEN
+                if (wasOpen && status != TaskStatus.OPEN) task.repeatRule?.let { repeatNext(task, it, now) }
+            }
+        }
+    }
+
+    private suspend fun repeatNext(task: Task, rule: RepeatRule, now: Instant) {
+        val day = today.value
+        val start = task.startDate ?: day
+        val next = if (rule.afterCompletion) rule.nextAfterCompletion(day) else rule.nextAfter(maxOf(day, start), start)
+        val copy = task.copy(
+            id = 0,
+            status = TaskStatus.OPEN,
+            completedAt = null,
+            start = Start.ANYTIME,
+            startDate = next,
+            deadline = task.deadline?.let { next.plusDays(ChronoUnit.DAYS.between(start, it)) },
+            repeatedFrom = task.id,
+            createdAt = now,
+        )
+        val id = tasks.insert(copy)
+        checklist.insertAll(checklist.forTask(task.id).map { it.copy(id = 0, taskId = id, done = false) })
+        tagDao.tag(tagDao.forTask(task.id).map { it.copy(taskId = id) })
+    }
+
+    fun setRepeat(id: Long, rule: RepeatRule?) = edit(id) { task ->
+        if (rule == null) return@edit task.copy(repeat = null)
+        val needsDate = task.startDate == null || task.start != Start.ANYTIME
+        task.copy(
+            repeat = rule.encode(),
+            start = Start.ANYTIME,
+            startDate = if (needsDate) today.value else task.startDate,
+        )
     }
 
     fun moveTo(ids: List<Long>, destination: Destination) = editAll(ids) { it.movedTo(destination) }
@@ -165,9 +202,7 @@ class Store(
         }
     }
 
-    fun setStatus(id: Long, status: TaskStatus) = edit(id) {
-        it.copy(status = status, completedAt = if (status == TaskStatus.OPEN) null else Instant.now())
-    }
+    fun setStatus(id: Long, status: TaskStatus) = setStatus(listOf(id), status)
 
     fun deleteIfBlank(id: Long) {
         write { tasks.deleteIfBlank(id) }

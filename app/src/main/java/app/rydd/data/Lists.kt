@@ -26,6 +26,11 @@ sealed interface Entry {
     data class ProjectEntry(val project: Project, val progress: Float) : Entry {
         override val key get() = "p${project.id}"
     }
+
+    // Next rounds of repeating to-dos, shown ahead in Upcoming.
+    data class RepeatEntry(val task: Task, val date: LocalDate) : Entry {
+        override val key get() = "r${task.id}-$date"
+    }
 }
 
 data class ListSection(
@@ -68,17 +73,18 @@ object Lists {
     }
 
     fun upcoming(s: Snapshot, today: LocalDate): List<ListSection> {
-        val byDay = s.open()
-            .mapNotNull { task -> upcomingDay(task, today)?.let { it to task } }
-            .groupBy({ it.first }, { it.second })
+        val horizon = today.withDayOfMonth(1).plusMonths(12)
+        val byDay: Map<LocalDate, List<Entry>> = (
+            s.open().mapNotNull { task -> upcomingDay(task, today)?.let { it to (Entry.TaskEntry(task, s.parentTitle(task)) as Entry) } } +
+                ahead(s, today, horizon)
+            ).groupBy({ it.first }, { it.second })
             .toSortedMap()
         val sections = mutableListOf<ListSection>()
         for (offset in 1L..7L) {
             val day = today.plusDays(offset)
-            sections += ListSection(day.toString(), SectionHeader.Day(day), s.withParent(byDay[day].orEmpty()))
+            sections += ListSection(day.toString(), SectionHeader.Day(day), byDay[day].orEmpty())
         }
         val weekEnd = today.plusDays(7)
-        val horizon = today.withDayOfMonth(1).plusMonths(12)
         byDay.filterKeys { it > weekEnd }.entries
             .groupBy { (day, _) ->
                 when {
@@ -88,10 +94,22 @@ object Lists {
                 }
             }
             .forEach { (header, days) ->
-                sections += ListSection(header.toString(), header, s.withParent(days.flatMap { it.value }), showDates = true)
+                sections += ListSection(header.toString(), header, days.flatMap { it.value }, showDates = true)
             }
         return sections
     }
+
+    private fun ahead(s: Snapshot, today: LocalDate, until: LocalDate): List<Pair<LocalDate, Entry>> =
+        s.tasks.filter { it.isOpen && it.startDate != null && it.repeatRule?.afterCompletion == false }
+            .flatMap { task ->
+                val rule = task.repeatRule!!
+                val from = maxOf(task.startDate!!, today)
+                generateSequence(rule.nextAfter(from, task.startDate)) { rule.nextAfter(it, task.startDate) }
+                    .takeWhile { it < until }
+                    .take(6)
+                    .map { it to Entry.RepeatEntry(task, it) }
+                    .toList()
+            }
 
     fun anytime(s: Snapshot, today: LocalDate): List<ListSection> {
         val tasks = s.open().filter {

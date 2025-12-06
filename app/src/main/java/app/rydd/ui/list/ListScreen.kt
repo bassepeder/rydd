@@ -91,6 +91,7 @@ import app.rydd.ui.components.rememberHaptics
 import app.rydd.ui.components.rememberPullToSearch
 import app.rydd.ui.nav.Screen
 import app.rydd.ui.schedule.PickerMode
+import app.rydd.ui.schedule.RepeatPicker
 import app.rydd.ui.schedule.WhenPicker
 import app.rydd.ui.theme.PreviewSurface
 import app.rydd.ui.theme.Rydd
@@ -383,6 +384,7 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
     var picker by remember { mutableStateOf<Picker?>(null) }
     var tagPicker by remember { mutableStateOf<List<Long>?>(null) }
     var moving by remember { mutableStateOf<List<Long>?>(null) }
+    var repeating by remember { mutableStateOf<Long?>(null) }
     val actions = remember(store) {
         TaskActions(
             toggle = { task, done ->
@@ -432,6 +434,11 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                 focus.clearFocus()
                 tagPicker = listOf(task.id)
             },
+            pickRepeat = { task ->
+                focus.clearFocus()
+                repeating = task.id
+            },
+            stopRepeat = { task -> store.setRepeat(task.id, null) },
         )
     }
 
@@ -555,6 +562,7 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                             actions = actions,
                             modifier = rowModifier,
                         )
+                        is Entry.RepeatEntry -> RepeatRow(entry.task, rowModifier.graphicsLayer { alpha = 1f - 0.62f * dim })
                         is Entry.ProjectEntry -> ProjectRow(
                             project = entry.project,
                             progress = entry.progress,
@@ -693,6 +701,10 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                         trash(listOf(id))
                     },
                     onDuplicate = { openId?.let { store.duplicate(listOf(it)) } },
+                    onRepeat = {
+                        focus.clearFocus()
+                        repeating = openId
+                    },
                 )
             }
         }
@@ -737,6 +749,15 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
                 },
                 onCancel = { confirm = null },
             )
+        }
+
+        val repeatTask = repeating?.let { id -> s.tasks.firstOrNull { it.id == id } }
+        Overlay(visible = repeatTask != null, onDismiss = { repeating = null }) {
+            val task = repeatTask ?: return@Overlay
+            RepeatPicker(task.repeatRule) { rule ->
+                repeating = null
+                store.setRepeat(task.id, rule)
+            }
         }
 
         val moveTargets = moving.orEmpty()
