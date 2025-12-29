@@ -21,6 +21,9 @@ interface TaskDao {
     @Query("UPDATE tasks SET trashedAt = :at WHERE projectId = :projectId AND trashedAt IS NULL")
     suspend fun trashAllIn(projectId: Long, at: Instant)
 
+    @Query("DELETE FROM tasks WHERE repeatedFrom = :id AND status = 'OPEN'")
+    suspend fun deleteCopiesOf(id: Long)
+
     @Query("UPDATE tasks SET headingId = NULL WHERE headingId = :headingId")
     suspend fun clearHeading(headingId: Long)
 

@@ -126,6 +126,7 @@ class Store(
 
     fun setDeadline(ids: List<Long>, deadline: LocalDate?) = editAll(ids) { it.copy(deadline = deadline) }
 
+    // Reopening takes the next round back, unless it's been ticked off already.
     fun setStatus(ids: List<Long>, status: TaskStatus) = write {
         val now = Instant.now()
         db.withTransaction {
@@ -133,6 +134,7 @@ class Store(
                 tasks.update(task.copy(status = status, completedAt = if (status == TaskStatus.OPEN) null else now))
                 val wasOpen = task.status == TaskStatus.OPEN
                 if (wasOpen && status != TaskStatus.OPEN) task.repeatRule?.let { repeatNext(task, it, now) }
+                if (!wasOpen && status == TaskStatus.OPEN) tasks.deleteCopiesOf(task.id)
             }
         }
     }
