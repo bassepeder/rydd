@@ -15,10 +15,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -139,6 +141,18 @@ fun HomeScreen(store: Store, app: AppState, open: (Screen) -> Unit) {
                     ProjectHomeRow(it, s, Modifier.animateItem(), open)
                 }
             }
+        }
+        Box(
+            Modifier
+                .align(Alignment.BottomStart)
+                .navigationBarsPadding()
+                .padding(start = 14.dp, bottom = 26.dp)
+                .size(44.dp)
+                .clip(CircleShape)
+                .clickable { open(Screen.Settings) },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(RyddIcons.Settings, tint = colors.inkSecondary, size = 22.dp)
         }
         Box(
             Modifier

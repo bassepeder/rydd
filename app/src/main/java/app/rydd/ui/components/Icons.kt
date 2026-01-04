@@ -131,6 +131,13 @@ object RyddIcons {
         )
     }
     val Search by lazy { icon("M17 10.5A6.5 6.5 0 1 1 4 10.5A6.5 6.5 0 1 1 17 10.5Z", "M15.3 15.3L20 20") }
+    val Settings by lazy {
+        icon(
+            "M4 8H12.5M16.5 8H20M4 16H7.5M11.5 16H20",
+            "M16.5 8A2 2 0 1 1 12.5 8A2 2 0 1 1 16.5 8Z",
+            "M11.5 16A2 2 0 1 1 7.5 16A2 2 0 1 1 11.5 16Z",
+        )
+    }
     val Plus by lazy { icon("M12 5V19M5 12H19") }
     val Close by lazy { icon("M6.5 6.5L17.5 17.5M17.5 6.5L6.5 17.5") }
     val More by lazy {

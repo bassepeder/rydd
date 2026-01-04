@@ -59,5 +59,5 @@ fun specFor(screen: Screen): ListSpec = when (screen) {
         null, RyddIcons.Tag, { Rydd.colors.tag }, R.string.empty_tag,
         { Task(start = Start.ANYTIME) },
     )
-    Screen.Home -> error("Home isn't a list")
+    Screen.Home, Screen.Settings -> error("$screen isn't a list")
 }

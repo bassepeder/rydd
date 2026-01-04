@@ -61,8 +61,8 @@ data class DateWords(
 class DateParser(
     private val locale: Locale = Locale.getDefault(),
     private val words: DateWords = DateWords.English,
+    private val firstDayOfWeek: DayOfWeek = WeekFields.of(locale).firstDayOfWeek,
 ) {
-    private val firstDayOfWeek = WeekFields.of(locale).firstDayOfWeek
     private val monthFirst = java.text.DateFormat.getDateInstance(java.text.DateFormat.SHORT, locale)
         .let { (it as? java.text.SimpleDateFormat)?.toPattern()?.trimStart()?.firstOrNull { c -> c == 'M' || c == 'd' } == 'M' }
 

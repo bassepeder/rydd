@@ -17,9 +17,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.platform.LocalConfiguration
 import kotlinx.coroutines.launch
+import java.time.DayOfWeek
+import java.time.temporal.WeekFields
 
 val LocalRyddColors = staticCompositionLocalOf { LightColors }
+
+// null follows the locale
+val LocalWeekStart = staticCompositionLocalOf<DayOfWeek?> { null }
 val LocalRyddType = staticCompositionLocalOf { RyddType() }
 
 object Rydd {
@@ -27,17 +33,22 @@ object Rydd {
         @Composable @ReadOnlyComposable get() = LocalRyddColors.current
     val type: RyddType
         @Composable @ReadOnlyComposable get() = LocalRyddType.current
+    val weekStart: DayOfWeek
+        @Composable @ReadOnlyComposable get() =
+            LocalWeekStart.current ?: WeekFields.of(LocalConfiguration.current.locales[0]).firstDayOfWeek
 }
 
 @Composable
 fun RyddTheme(
     dark: Boolean = isSystemInDarkTheme(),
+    weekStart: DayOfWeek? = null,
     content: @Composable () -> Unit,
 ) {
     val colors = if (dark) DarkColors else LightColors
     CompositionLocalProvider(
         LocalRyddColors provides colors,
         LocalRyddType provides RyddType(),
+        LocalWeekStart provides weekStart,
         LocalIndication provides PressHighlight(colors.pressed),
         LocalTextSelectionColors provides TextSelectionColors(
             handleColor = colors.accent,

@@ -75,6 +75,8 @@ import app.rydd.data.Store
 import app.rydd.data.Task
 import app.rydd.data.TaskStatus
 import app.rydd.data.When
+import app.rydd.settings.Logging
+import app.rydd.settings.Settings
 import app.rydd.ui.AppState
 import app.rydd.ui.components.Confirm
 import app.rydd.ui.components.Icon
@@ -109,13 +111,21 @@ private const val LingerMillis = 1600L
 private const val LeaveMillis = 320L
 
 @Composable
-fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Unit, onBack: () -> Unit) {
+fun ListScreen(screen: Screen, store: Store, settings: Settings, app: AppState, open: (Screen) -> Unit, onBack: () -> Unit) {
     val spec = remember(screen) { specFor(screen) }
     val snapshot by store.snapshot.collectAsStateWithLifecycle()
     val today by store.today.collectAsStateWithLifecycle()
     val kept = remember { mutableStateListOf<Long>() }
     val leaving = remember { mutableStateListOf<Long>() }
-    val keptSet = kept.toSet()
+    val prefs by settings.prefs.collectAsStateWithLifecycle()
+    val zone = remember { ZoneId.systemDefault() }
+    // With daily logging, everything finished today stays where it was, ticked, until tomorrow.
+    val finishedToday = if (prefs.logging == Logging.DAILY) {
+        snapshot?.tasks.orEmpty().filter { task -> task.completedAt?.atZone(zone)?.toLocalDate() == today }.map { it.id }
+    } else {
+        emptyList()
+    }
+    val keptSet = kept.toSet() + finishedToday
     val s = remember(snapshot, keptSet) { (snapshot ?: Snapshot.Empty).copy(kept = keptSet) }
     val logged by (if (screen == Screen.Logbook) store.logged else remember { MutableStateFlow(emptyList()) })
         .collectAsStateWithLifecycle()
@@ -146,7 +156,7 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
         is Screen.Project -> Lists.project(s, screen.id)
         is Screen.Area -> Lists.area(s, screen.id)
         is Screen.Tag -> Lists.tag(s, screen.id)
-        Screen.Home -> emptyList()
+        Screen.Home, Screen.Settings -> emptyList()
     }
     var tagFilter by rememberSaveable { mutableStateOf(emptySet<Long>()) }
     val tagsHere = remember(rawSections, s.taskTags) {
@@ -218,7 +228,7 @@ fun ListScreen(screen: Screen, store: Store, app: AppState, open: (Screen) -> Un
     }
 
     fun linger(ids: List<Long>) {
-        if (screen == Screen.Logbook) return
+        if (screen == Screen.Logbook || prefs.logging == Logging.DAILY) return
         kept += ids
         scope.launch {
             delay(LingerMillis)

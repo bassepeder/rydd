@@ -5,7 +5,11 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.rydd.reminders.ReminderReceiver
+import app.rydd.settings.Appearance
 import app.rydd.ui.RyddRoot
 import app.rydd.ui.theme.RyddTheme
 
@@ -13,11 +17,17 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        val store = (application as RyddApp).store
+        val app = application as RyddApp
         handle(intent)
         setContent {
-            RyddTheme {
-                RyddRoot(store, (application as RyddApp).openTask)
+            val prefs by app.settings.prefs.collectAsStateWithLifecycle()
+            val dark = when (prefs.appearance) {
+                Appearance.SYSTEM -> isSystemInDarkTheme()
+                Appearance.LIGHT -> false
+                Appearance.DARK -> true
+            }
+            RyddTheme(dark = dark, weekStart = prefs.weekStart) {
+                RyddRoot(app.store, app.settings, app.openTask)
             }
         }
     }

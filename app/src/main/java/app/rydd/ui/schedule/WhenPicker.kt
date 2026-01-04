@@ -71,7 +71,8 @@ fun WhenPicker(
 ) {
     val colors = Rydd.colors
     val locale = LocalConfiguration.current.locales[0]
-    val parser = remember(locale) { DateParser(locale) }
+    val weekStart = Rydd.weekStart
+    val parser = remember(locale, weekStart) { DateParser(locale, firstDayOfWeek = weekStart) }
     var query by remember { mutableStateOf("") }
     var editingReminder by remember { mutableStateOf(false) }
     var reminderTime by remember { mutableStateOf(reminder ?: nextHour()) }

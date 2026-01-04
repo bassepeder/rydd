@@ -23,6 +23,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.rydd.data.Home
 import app.rydd.data.Store
 import app.rydd.data.home
+import app.rydd.settings.Settings
 import app.rydd.ui.components.UndoBar
 import app.rydd.ui.home.HomeScreen
 import app.rydd.ui.list.ListScreen
@@ -30,10 +31,11 @@ import app.rydd.ui.nav.Screen
 import app.rydd.ui.nav.StackHost
 import app.rydd.ui.nav.rememberNavigator
 import app.rydd.ui.search.QuickFind
+import app.rydd.ui.settings.SettingsScreen
 import kotlinx.coroutines.flow.MutableStateFlow
 
 @Composable
-fun RyddRoot(store: Store, openTask: MutableStateFlow<Long?>) {
+fun RyddRoot(store: Store, settings: Settings, openTask: MutableStateFlow<Long?>) {
     val navigator = rememberNavigator()
     val app = remember { AppState() }
     LaunchedEffect(navigator.top) { app.visited(navigator.top) }
@@ -61,7 +63,8 @@ fun RyddRoot(store: Store, openTask: MutableStateFlow<Long?>) {
         StackHost(navigator) { screen ->
             when (screen) {
                 Screen.Home -> HomeScreen(store, app, open = navigator::push)
-                else -> ListScreen(screen, store, app, open = navigator::push, onBack = navigator::pop)
+                Screen.Settings -> SettingsScreen(settings, onBack = navigator::pop)
+                else -> ListScreen(screen, store, settings, app, open = navigator::push, onBack = navigator::pop)
             }
         }
         QuickFind(

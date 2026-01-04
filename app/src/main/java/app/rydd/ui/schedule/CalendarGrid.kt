@@ -27,7 +27,6 @@ import app.rydd.ui.theme.ThemePreviews
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.time.temporal.TemporalAdjusters
-import java.time.temporal.WeekFields
 
 private const val WEEKS = 52
 private val CellHeight = 42.dp
@@ -41,7 +40,7 @@ fun CalendarGrid(
     modifier: Modifier = Modifier,
 ) {
     val locale = LocalConfiguration.current.locales[0]
-    val firstDay = remember(locale) { WeekFields.of(locale).firstDayOfWeek }
+    val firstDay = Rydd.weekStart
     val start = remember(today, firstDay) { today.with(TemporalAdjusters.previousOrSame(firstDay)) }
     val colors = Rydd.colors
 

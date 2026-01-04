@@ -111,6 +111,23 @@
     <string name="notification_snooze_hour">In 1 Hour</string>
     <string name="notification_snooze_tomorrow">Tomorrow</string>
 
+    <string name="settings_title">Settings</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_appearance_system">System</string>
+    <string name="settings_appearance_light">Light</string>
+    <string name="settings_appearance_dark">Dark</string>
+    <string name="settings_week_start">Week starts on</string>
+    <string name="settings_week_start_auto">Automatic</string>
+    <string name="settings_logging">Completed to-dos</string>
+    <string name="settings_logging_immediately">Move to the Logbook right away</string>
+    <string name="settings_logging_daily">Keep them in their lists until tomorrow</string>
+    <string name="settings_reminders">Reminders</string>
+    <string name="settings_exact_on">Reminders arrive on the minute</string>
+    <string name="settings_exact_off">Allow reminders on the minute</string>
+    <string name="settings_exact_hint">Without this, Android may deliver a reminder a little late.</string>
+    <string name="settings_about">About</string>
+    <string name="settings_version">Rydd %1$s</string>
+
     <string name="task_untitled">New To-Do</string>
     <string name="project_untitled">New Project</string>
     <string name="area_untitled">New Area</string>

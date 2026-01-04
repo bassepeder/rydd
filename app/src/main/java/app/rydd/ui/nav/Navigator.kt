@@ -40,6 +40,7 @@ sealed interface Screen : Parcelable {
     @Parcelize data object Someday : Screen
     @Parcelize data object Logbook : Screen
     @Parcelize data object Trash : Screen
+    @Parcelize data object Settings : Screen
     @Parcelize data class Project(val id: Long) : Screen
     @Parcelize data class Area(val id: Long) : Screen
     @Parcelize data class Tag(val id: Long) : Screen

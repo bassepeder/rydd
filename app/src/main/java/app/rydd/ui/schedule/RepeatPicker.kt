@@ -36,6 +36,7 @@ import app.rydd.data.RepeatRule
 import app.rydd.data.RepeatUnit
 import app.rydd.ui.components.Icon
 import app.rydd.ui.components.RyddIcons
+import app.rydd.ui.components.Segmented
 import app.rydd.ui.components.Text
 import app.rydd.ui.components.rememberHaptics
 import app.rydd.ui.theme.PreviewSurface
@@ -43,7 +44,6 @@ import app.rydd.ui.theme.Rydd
 import app.rydd.ui.theme.ThemePreviews
 import java.time.DayOfWeek
 import java.time.format.TextStyle
-import java.time.temporal.WeekFields
 
 @Composable
 fun RepeatPicker(current: RepeatRule?, onSet: (RepeatRule?) -> Unit) {
@@ -86,7 +86,7 @@ fun RepeatPicker(current: RepeatRule?, onSet: (RepeatRule?) -> Unit) {
         )
 
         if (rule.unit == RepeatUnit.WEEK && !rule.afterCompletion) {
-            val first = WeekFields.of(locale).firstDayOfWeek
+            val first = Rydd.weekStart
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 for (i in 0 until 7) {
                     val day = first.plus(i.toLong())
@@ -143,7 +143,7 @@ fun repeatSummary(rule: RepeatRule): String {
     }
     if (rule.afterCompletion) return stringResource(R.string.repeat_after_summary, every)
     if (rule.unit != RepeatUnit.WEEK || rule.weekdays.isEmpty()) return every
-    val first = WeekFields.of(locale).firstDayOfWeek
+    val first = Rydd.weekStart
     val days = (0 until 7).map { first.plus(it.toLong()) }.filter { it in rule.weekdays }
         .joinToString(", ") { it.getDisplayName(TextStyle.SHORT, locale) }
     return stringResource(R.string.repeat_on_days, every, days)
@@ -155,40 +155,6 @@ private fun unitName(unit: RepeatUnit, count: Int): String = when (unit) {
     RepeatUnit.WEEK -> pluralStringResource(R.plurals.repeat_unit_week, count)
     RepeatUnit.MONTH -> pluralStringResource(R.plurals.repeat_unit_month, count)
     RepeatUnit.YEAR -> pluralStringResource(R.plurals.repeat_unit_year, count)
-}
-
-@Composable
-private fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    val colors = Rydd.colors
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(colors.sunken)
-            .padding(3.dp),
-    ) {
-        options.forEachIndexed { index, label ->
-            val on = index == selected
-            val background by animateColorAsState(if (on) colors.surface else colors.sunken, tween(160))
-            Box(
-                Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(background)
-                    .clickable { onSelect(index) }
-                    .padding(vertical = 8.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    label,
-                    style = Rydd.type.secondary,
-                    color = if (on) colors.ink else colors.inkSecondary,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                )
-            }
-        }
-    }
 }
 
 @Composable
