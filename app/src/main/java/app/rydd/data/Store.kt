@@ -286,6 +286,48 @@ class Store(
         }
     }
 
+    suspend fun export(): String {
+        val dao = db.backup()
+        val file = db.withTransaction {
+            BackupFile(
+                exportedAt = Instant.now().toEpochMilli(),
+                areas = dao.areas().map { it.record() },
+                projects = dao.projects().map { it.record() },
+                headings = dao.headings().map { it.record() },
+                tasks = dao.tasks().map { it.record() },
+                checklist = dao.checklist().map { it.record() },
+                tags = dao.tags().map { it.record() },
+                taskTags = dao.taskTags().map { it.record() },
+            )
+        }
+        return BackupJson.encodeToString(BackupFile.serializer(), file)
+    }
+
+    fun parseBackup(json: String): BackupFile? = runCatching { BackupJson.decodeFromString(BackupFile.serializer(), json) }.getOrNull()
+
+    // Replaces everything. Rows keep their ids so the links between them survive.
+    suspend fun restore(file: BackupFile) {
+        val dao = db.backup()
+        writes.withLock {
+            db.withTransaction {
+                dao.clearTaskTags()
+                dao.clearTags()
+                dao.clearChecklist()
+                dao.clearTasks()
+                dao.clearHeadings()
+                dao.clearProjects()
+                dao.clearAreas()
+                dao.insertAreas(file.areas.map { it.entity() })
+                dao.insertProjects(file.projects.map { it.entity() })
+                dao.insertHeadings(file.headings.map { it.entity() })
+                dao.insertTasks(file.tasks.map { it.entity() })
+                dao.insertChecklist(file.checklist.map { it.entity() })
+                dao.insertTags(file.tags.map { it.entity() })
+                dao.insertTaskTags(file.taskTags.map { it.entity() })
+            }
+        }
+    }
+
     suspend fun addProject(areaId: Long?): Long =
         projects.insert(Project(areaId = areaId, sortOrder = (projects.maxSortOrder() ?: 0.0) + 1))
 

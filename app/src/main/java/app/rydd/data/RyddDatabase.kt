@@ -27,6 +27,7 @@ abstract class RyddDatabase : RoomDatabase() {
     abstract fun checklist(): ChecklistDao
     abstract fun tags(): TagDao
     abstract fun headings(): HeadingDao
+    abstract fun backup(): BackupDao
 
     companion object {
         fun create(context: Context) = Room.databaseBuilder(context, RyddDatabase::class.java, "rydd.db")

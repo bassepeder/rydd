@@ -63,7 +63,7 @@ fun RyddRoot(store: Store, settings: Settings, openTask: MutableStateFlow<Long?>
         StackHost(navigator) { screen ->
             when (screen) {
                 Screen.Home -> HomeScreen(store, app, open = navigator::push)
-                Screen.Settings -> SettingsScreen(settings, onBack = navigator::pop)
+                Screen.Settings -> SettingsScreen(settings, store, onBack = navigator::pop)
                 else -> ListScreen(screen, store, settings, app, open = navigator::push, onBack = navigator::pop)
             }
         }

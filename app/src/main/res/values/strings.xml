@@ -125,6 +125,17 @@
     <string name="settings_exact_on">Reminders arrive on the minute</string>
     <string name="settings_exact_off">Allow reminders on the minute</string>
     <string name="settings_exact_hint">Without this, Android may deliver a reminder a little late.</string>
+    <string name="settings_data">Your data</string>
+    <string name="backup_export">Export a backup</string>
+    <string name="backup_export_hint">Saves every to-do, project and area to a file.</string>
+    <string name="backup_restore">Restore from a backup</string>
+    <string name="backup_restore_confirm">Restore</string>
+    <string name="backup_restore_hint">Replaces everything here with what’s in the file.</string>
+    <string name="backup_confirm">Replace everything with the backup? It has %1$d to-dos and %2$d projects. What’s here now will be gone.</string>
+    <string name="backup_exported">Backup saved.</string>
+    <string name="backup_restored">Backup restored.</string>
+    <string name="backup_failed">Couldn’t save the backup.</string>
+    <string name="backup_unreadable">That file isn’t a Rydd backup.</string>
     <string name="settings_about">About</string>
     <string name="settings_version">Rydd %1$s</string>
 

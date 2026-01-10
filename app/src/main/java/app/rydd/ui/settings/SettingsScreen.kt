@@ -3,6 +3,8 @@ package app.rydd.ui.settings
 import android.app.AlarmManager
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -19,10 +21,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,9 +42,13 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.rydd.BuildConfig
 import app.rydd.R
+import app.rydd.data.BackupFile
+import app.rydd.data.Store
 import app.rydd.settings.Appearance
 import app.rydd.settings.Logging
 import app.rydd.settings.Settings
+import app.rydd.ui.components.Confirm
+import app.rydd.ui.components.Overlay
 import app.rydd.ui.components.RyddIcons
 import app.rydd.ui.components.Segmented
 import app.rydd.ui.components.Text
@@ -49,12 +58,16 @@ import app.rydd.ui.list.TopBarHeight
 import app.rydd.ui.theme.PreviewSurface
 import app.rydd.ui.theme.Rydd
 import app.rydd.ui.theme.ThemePreviews
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.DayOfWeek
+import java.time.LocalDate
 import java.time.format.TextStyle
 import android.provider.Settings as SystemSettings
 
 @Composable
-fun SettingsScreen(settings: Settings, onBack: () -> Unit) {
+fun SettingsScreen(settings: Settings, store: Store, onBack: () -> Unit) {
     val colors = Rydd.colors
     val context = LocalContext.current
     val locale = context.resources.configuration.locales[0]
@@ -62,11 +75,39 @@ fun SettingsScreen(settings: Settings, onBack: () -> Unit) {
     val alarms = remember { context.getSystemService<AlarmManager>()!! }
     var exact by remember { mutableStateOf(alarms.canScheduleExactAlarms()) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { exact = alarms.canScheduleExactAlarms() }
+    val scope = rememberCoroutineScope()
+    var message by remember { mutableStateOf<String?>(null) }
+    var pending by remember { mutableStateOf<BackupFile?>(null) }
+
+    val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        uri ?: return@rememberLauncherForActivityResult
+        scope.launch {
+            val ok = runCatching {
+                val json = store.export()
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openOutputStream(uri)!!.use { it.write(json.toByteArray()) }
+                }
+            }.isSuccess
+            message = context.getString(if (ok) R.string.backup_exported else R.string.backup_failed)
+        }
+    }
+    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri ?: return@rememberLauncherForActivityResult
+        scope.launch {
+            val json = withContext(Dispatchers.IO) {
+                runCatching { context.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() } }.getOrNull()
+            }
+            val file = json?.let(store::parseBackup)
+            if (file == null) message = context.getString(R.string.backup_unreadable) else pending = file
+        }
+    }
 
     Box(Modifier.fillMaxSize().background(colors.canvas)) {
         val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + TopBarHeight
         val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        LazyColumn(contentPadding = PaddingValues(top = top, bottom = bottom + 40.dp)) {
+        val listState = rememberLazyListState()
+        val collapsed by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 40 } }
+        LazyColumn(state = listState, contentPadding = PaddingValues(top = top, bottom = bottom + 40.dp)) {
             item { ListHeader(stringResource(R.string.settings_title), RyddIcons.Settings, colors.inkSecondary) }
 
             item { Section(stringResource(R.string.settings_appearance)) }
@@ -127,6 +168,23 @@ fun SettingsScreen(settings: Settings, onBack: () -> Unit) {
                 }
             }
 
+            item { Section(stringResource(R.string.settings_data)) }
+            item {
+                Action(stringResource(R.string.backup_export), stringResource(R.string.backup_export_hint)) {
+                    exporter.launch("rydd-${LocalDate.now()}.json")
+                }
+            }
+            item {
+                Action(stringResource(R.string.backup_restore), stringResource(R.string.backup_restore_hint)) {
+                    importer.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+                }
+            }
+            message?.let { text ->
+                item {
+                    Text(text, style = Rydd.type.secondary, color = colors.accent, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+                }
+            }
+
             item { Section(stringResource(R.string.settings_about)) }
             item {
                 Text(
@@ -136,7 +194,37 @@ fun SettingsScreen(settings: Settings, onBack: () -> Unit) {
                 )
             }
         }
-        TopBar(stringResource(R.string.settings_title), collapsed = false, onBack = onBack)
+        TopBar(stringResource(R.string.settings_title), collapsed = collapsed, onBack = onBack)
+
+        Overlay(visible = pending != null, onDismiss = { pending = null }) {
+            val file = pending ?: return@Overlay
+            Confirm(
+                message = stringResource(R.string.backup_confirm, file.tasks.size, file.projects.size),
+                confirm = stringResource(R.string.backup_restore_confirm),
+                cancel = stringResource(R.string.action_cancel),
+                onConfirm = {
+                    pending = null
+                    scope.launch {
+                        store.restore(file)
+                        message = context.getString(R.string.backup_restored)
+                    }
+                },
+                onCancel = { pending = null },
+            )
+        }
+    }
+}
+
+@Composable
+private fun Action(title: String, hint: String, onClick: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+    ) {
+        Text(title)
+        Text(hint, style = Rydd.type.secondary, color = Rydd.colors.inkTertiary)
     }
 }
 
@@ -187,6 +275,12 @@ private fun SettingsRowsPreview() {
             Choice(
                 label = stringResource(R.string.settings_logging_daily),
                 selected = false,
+                onClick = {},
+            )
+            Section(title = stringResource(R.string.settings_data))
+            Action(
+                title = stringResource(R.string.backup_export),
+                hint = stringResource(R.string.backup_export_hint),
                 onClick = {},
             )
         }
