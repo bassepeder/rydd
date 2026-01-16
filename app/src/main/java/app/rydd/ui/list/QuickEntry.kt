@@ -34,10 +34,10 @@ import app.rydd.ui.theme.Rydd
 import app.rydd.ui.theme.ThemePreviews
 
 @Composable
-fun QuickEntry(onSave: (title: String, notes: String) -> Unit) {
+fun QuickEntry(initialTitle: String = "", initialNotes: String = "", onSave: (title: String, notes: String) -> Unit) {
     val colors = Rydd.colors
-    var title by rememberSaveable { mutableStateOf("") }
-    var notes by rememberSaveable { mutableStateOf("") }
+    var title by rememberSaveable { mutableStateOf(initialTitle) }
+    var notes by rememberSaveable { mutableStateOf(initialNotes) }
     val shape = RoundedCornerShape(18.dp)
     Column(
         Modifier
@@ -90,6 +90,6 @@ fun QuickEntry(onSave: (title: String, notes: String) -> Unit) {
 @Composable
 private fun QuickEntryPreview() {
     PreviewSurface {
-        QuickEntry(onSave = { _, _ -> })
+        QuickEntry(initialTitle = "Water the plants", onSave = { _, _ -> })
     }
 }

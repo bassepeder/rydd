@@ -35,7 +35,7 @@ import app.rydd.ui.settings.SettingsScreen
 import kotlinx.coroutines.flow.MutableStateFlow
 
 @Composable
-fun RyddRoot(store: Store, settings: Settings, openTask: MutableStateFlow<Long?>) {
+fun RyddRoot(store: Store, settings: Settings, openTask: MutableStateFlow<Long?>, openToday: MutableStateFlow<Boolean>) {
     val navigator = rememberNavigator()
     val app = remember { AppState() }
     LaunchedEffect(navigator.top) { app.visited(navigator.top) }
@@ -49,6 +49,13 @@ fun RyddRoot(store: Store, settings: Settings, openTask: MutableStateFlow<Long?>
         app.pendingOpen = id
         val screen = screenFor(task.home(store.today.value))
         if (screen != navigator.top) navigator.push(screen)
+    }
+
+    val todayRequested by openToday.collectAsStateWithLifecycle()
+    LaunchedEffect(todayRequested) {
+        if (!todayRequested) return@LaunchedEffect
+        openToday.value = false
+        if (navigator.top != Screen.Today) navigator.push(Screen.Today)
     }
 
     val context = LocalContext.current

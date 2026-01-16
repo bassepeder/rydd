@@ -35,7 +35,7 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
             RyddTheme(dark = dark, weekStart = prefs.weekStart) {
-                RyddRoot(app.store, app.settings, app.openTask)
+                RyddRoot(app.store, app.settings, app.openTask, app.openToday)
             }
         }
     }
@@ -46,7 +46,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handle(intent: Intent) {
+        val app = application as RyddApp
         val id = intent.getLongExtra(ReminderReceiver.TaskId, -1)
-        if (id > 0) (application as RyddApp).openTask.value = id
+        if (id > 0) app.openTask.value = id
+        if (intent.getStringExtra("screen") == "today") app.openToday.value = true
     }
 }

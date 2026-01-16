@@ -18,6 +18,7 @@ class RyddApp : Application() {
 
     // From tapping a reminder.
     val openTask = MutableStateFlow<Long?>(null)
+    val openToday = MutableStateFlow(false)
 
     override fun onCreate() {
         super.onCreate()
