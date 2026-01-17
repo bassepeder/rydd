@@ -15,6 +15,8 @@ Rydd means "tidy up" in Norwegian.
 - Reminders you can complete or snooze from the notification
 - Swipe to schedule or select, press and hold to reorder, and drag the plus button to place a new to-do
 - Pull down on a list to search
+- A Today widget, sharing to the Inbox and a quick settings tile
+- Light and dark mode, and backups to a file
 
 ## Building
 

@@ -1,14 +1,22 @@
 package app.rydd
 
 import android.app.Application
+import app.rydd.data.Lists
 import app.rydd.data.RyddDatabase
 import app.rydd.data.Store
 import app.rydd.reminders.Reminders
 import app.rydd.settings.Settings
+import app.rydd.widget.refreshWidgets
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
 
 class RyddApp : Application() {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -20,8 +28,15 @@ class RyddApp : Application() {
     val openTask = MutableStateFlow<Long?>(null)
     val openToday = MutableStateFlow(false)
 
+    @OptIn(FlowPreview::class)
     override fun onCreate() {
         super.onCreate()
         reminders.start()
+        scope.launch {
+            combine(store.snapshot.filterNotNull(), store.today) { snapshot, today -> Lists.today(snapshot, today) }
+                .distinctUntilChanged()
+                .debounce(400)
+                .collect { refreshWidgets(this@RyddApp) }
+        }
     }
 }

@@ -141,6 +141,8 @@
 
     <string name="shortcut_new">New To-Do</string>
     <string name="tile_label">New To-Do</string>
+    <string name="widget_name">Today</string>
+    <string name="widget_description">What you planned for today, to tick off from the home screen.</string>
 
     <string name="task_untitled">New To-Do</string>
     <string name="project_untitled">New Project</string>
