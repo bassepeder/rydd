@@ -1,5 +1,9 @@
 package app.rydd.widget
 
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
@@ -7,6 +11,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.getSystemService
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
@@ -55,6 +60,7 @@ import app.rydd.ui.theme.LightColors
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
+import java.time.ZoneId
 
 private val Canvas = ColorProvider(day = LightColors.canvas, night = DarkColors.surface)
 private val Ink = ColorProvider(day = LightColors.ink, night = DarkColors.ink)
@@ -177,6 +183,36 @@ class CompleteTask : ActionCallback {
 
 class TodayWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget = TodayWidget()
+
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        super.onUpdate(context, appWidgetManager, appWidgetIds)
+        refreshAtMidnight(context)
+    }
+
+    override fun onDisabled(context: Context) {
+        super.onDisabled(context)
+        context.getSystemService<AlarmManager>()!!.cancel(midnight(context, intArrayOf()))
+    }
 }
 
-suspend fun refreshWidgets(context: Context) = TodayWidget().updateAll(context)
+suspend fun refreshWidgets(context: Context) {
+    refreshAtMidnight(context)
+    TodayWidget().updateAll(context)
+}
+
+// Nothing else wakes the widget when the day changes, so it would show yesterday until the app runs.
+private fun refreshAtMidnight(context: Context) {
+    val ids = AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, TodayWidgetReceiver::class.java))
+    if (ids.isEmpty()) return
+    val at = LocalDate.now().plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    context.getSystemService<AlarmManager>()!!.setWindow(AlarmManager.RTC, at, 10 * 60_000L, midnight(context, ids))
+}
+
+private fun midnight(context: Context, ids: IntArray): PendingIntent = PendingIntent.getBroadcast(
+    context,
+    0,
+    Intent(context, TodayWidgetReceiver::class.java)
+        .setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
+        .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids),
+    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+)
