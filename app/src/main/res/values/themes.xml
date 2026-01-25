@@ -1,6 +1,8 @@
 <resources>
     <style name="Theme.Rydd" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/canvas</item>
+        <item name="android:windowSplashScreenBackground">@color/canvas</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
     </style>
 
     <style name="Theme.Rydd.Floating" parent="android:Theme.Material.Light.NoActionBar">
