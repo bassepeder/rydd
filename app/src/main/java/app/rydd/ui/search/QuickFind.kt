@@ -164,8 +164,17 @@ private fun Content(
 
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp)) {
             if (query.isBlank()) {
-                if (recent.isNotEmpty()) section(R.string.search_recent)
-                items(recent, key = { "r$it" }) { screen -> ScreenRow(screen, s) { onOpen(screen) } }
+                // deleted lists and Settings have nothing to show here
+                val shown = recent.filter { screen ->
+                    when (screen) {
+                        is Screen.Project -> screen.id in s.projectsById
+                        is Screen.Area -> screen.id in s.areasById
+                        is Screen.Tag -> screen.id in s.tagsById
+                        else -> builtIns.any { it.screen == screen }
+                    }
+                }
+                if (shown.isNotEmpty()) section(R.string.search_recent)
+                items(shown, key = { "r$it" }) { screen -> ScreenRow(screen, s) { onOpen(screen) } }
                 return@LazyColumn
             }
             if (matchingLists.isNotEmpty()) section(R.string.search_lists)
