@@ -1,0 +1,186 @@
+<resources>
+    <string name="list_inbox">Innboks</string>
+    <string name="list_today">I dag</string>
+    <string name="list_upcoming">Kommende</string>
+    <string name="list_anytime">Når som helst</string>
+    <string name="list_someday">En gang</string>
+    <string name="list_logbook">Loggbok</string>
+    <string name="list_trash">Papirkurv</string>
+
+    <string name="empty_inbox">Ingenting å rydde i.</string>
+    <string name="empty_today">Ingenting planlagt i dag.</string>
+    <string name="empty_upcoming">Ingenting planlagt fremover.</string>
+    <string name="empty_anytime">Ingenting her.</string>
+    <string name="empty_someday">Ingenting lagt til side.</string>
+    <string name="empty_logbook">Det du gjør ferdig, havner her.</string>
+    <string name="empty_tag">Ingenting åpent har denne taggen.</string>
+    <string name="empty_trash">Papirkurven er tom. Det du sletter, blir liggende her i 30 dager.</string>
+
+    <string name="section_evening">I kveld</string>
+    <string name="day_today">I dag</string>
+    <string name="day_tomorrow">I morgen</string>
+    <string name="day_yesterday">I går</string>
+    <string name="upcoming_rest_of">Resten av %1$s</string>
+
+    <string name="when_title">Når</string>
+    <string name="when_today">I dag</string>
+    <string name="when_evening">I kveld</string>
+    <string name="when_someday">En gang</string>
+    <string name="when_clear">Fjern</string>
+    <string name="when_search">Skriv en dato, som fre eller om 3 dager</string>
+    <string name="when_nothing">Ingen datoer passer</string>
+    <string name="reminder_title">Påminnelse</string>
+    <string name="reminder_add">Legg til påminnelse</string>
+    <string name="reminder_at">Påminnelse kl. %1$s</string>
+    <string name="reminder_set">Lagre</string>
+    <string name="reminder_remove">Fjern</string>
+    <string name="when_with_time">%1$s kl. %2$s</string>
+    <string name="repeat_title">Gjenta</string>
+    <string name="repeat_on_schedule">Fast tidsplan</string>
+    <string name="repeat_after_completion">Etter at den er gjort</string>
+    <string name="repeat_every">Hver</string>
+    <string name="repeat_stop">Slutt å gjenta</string>
+    <string name="repeat_after_summary">%1$s etter at den er gjort</string>
+    <string name="repeat_on_days">%1$s på %2$s</string>
+    <string name="action_repeat">Gjenta…</string>
+    <plurals name="repeat_every_day">
+        <item quantity="one">Hver dag</item>
+        <item quantity="other">Hver %d. dag</item>
+    </plurals>
+    <plurals name="repeat_every_week">
+        <item quantity="one">Hver uke</item>
+        <item quantity="other">Hver %d. uke</item>
+    </plurals>
+    <plurals name="repeat_every_month">
+        <item quantity="one">Hver måned</item>
+        <item quantity="other">Hver %d. måned</item>
+    </plurals>
+    <plurals name="repeat_every_year">
+        <item quantity="one">Hvert år</item>
+        <item quantity="other">Hvert %d. år</item>
+    </plurals>
+    <plurals name="repeat_unit_day">
+        <item quantity="one">Dag</item>
+        <item quantity="other">Dager</item>
+    </plurals>
+    <plurals name="repeat_unit_week">
+        <item quantity="one">Uke</item>
+        <item quantity="other">Uker</item>
+    </plurals>
+    <plurals name="repeat_unit_month">
+        <item quantity="one">Måned</item>
+        <item quantity="other">Måneder</item>
+    </plurals>
+    <plurals name="repeat_unit_year">
+        <item quantity="one">År</item>
+        <item quantity="other">År</item>
+    </plurals>
+    <string name="deadline_title">Frist</string>
+    <string name="deadline_on">Frist: %1$s</string>
+    <string name="deadline_today">Frist i dag</string>
+    <string name="deadline_yesterday">Frist i går</string>
+    <plurals name="deadline_days_left">
+        <item quantity="one">%d dag igjen</item>
+        <item quantity="other">%d dager igjen</item>
+    </plurals>
+    <plurals name="deadline_days_ago">
+        <item quantity="one">%d dag siden</item>
+        <item quantity="other">%d dager siden</item>
+    </plurals>
+
+    <string name="tags_title">Tagger</string>
+    <string name="tags_search">Finn eller lag en tagg</string>
+    <string name="tags_create">Lag «%1$s»</string>
+    <string name="tags_done">Ferdig</string>
+
+    <string name="search_placeholder">Hurtigsøk</string>
+    <string name="search_lists">Lister</string>
+    <string name="search_projects">Prosjekter</string>
+    <string name="search_areas">Områder</string>
+    <string name="search_tags">Tagger</string>
+    <string name="search_tasks">Gjøremål</string>
+    <string name="search_recent">Nylig</string>
+    <string name="search_continue">Søk videre i notater, sjekklister og loggboken</string>
+    <string name="search_nothing">Fant ingenting for «%1$s»</string>
+
+    <string name="notification_channel">Påminnelser</string>
+    <string name="notification_complete">Fullfør</string>
+    <string name="notification_snooze_hour">Om 1 time</string>
+    <string name="notification_snooze_tomorrow">I morgen</string>
+
+    <string name="settings_title">Innstillinger</string>
+    <string name="settings_appearance">Utseende</string>
+    <string name="settings_appearance_system">System</string>
+    <string name="settings_appearance_light">Lyst</string>
+    <string name="settings_appearance_dark">Mørkt</string>
+    <string name="settings_week_start">Uken starter på</string>
+    <string name="settings_week_start_auto">Automatisk</string>
+    <string name="settings_logging">Fullførte gjøremål</string>
+    <string name="settings_logging_immediately">Flytt til loggboken med en gang</string>
+    <string name="settings_logging_daily">La dem bli i listene til i morgen</string>
+    <string name="settings_reminders">Påminnelser</string>
+    <string name="settings_exact_on">Påminnelser kommer på minuttet</string>
+    <string name="settings_exact_off">Tillat påminnelser på minuttet</string>
+    <string name="settings_exact_hint">Uten dette kan Android levere en påminnelse litt for sent.</string>
+    <string name="settings_data">Dataene dine</string>
+    <string name="backup_export">Eksporter en sikkerhetskopi</string>
+    <string name="backup_export_hint">Lagrer alle gjøremål, prosjekter og områder i en fil.</string>
+    <string name="backup_restore">Gjenopprett fra en sikkerhetskopi</string>
+    <string name="backup_restore_confirm">Gjenopprett</string>
+    <string name="backup_restore_hint">Erstatter alt her med det som ligger i filen.</string>
+    <string name="backup_confirm">Erstatte alt med sikkerhetskopien? Den har %1$d gjøremål og %2$d prosjekter. Det som er her nå, forsvinner.</string>
+    <string name="backup_exported">Sikkerhetskopien er lagret.</string>
+    <string name="backup_restored">Sikkerhetskopien er gjenopprettet.</string>
+    <string name="backup_failed">Klarte ikke å lagre sikkerhetskopien.</string>
+    <string name="backup_unreadable">Den filen er ikke en sikkerhetskopi fra Rydd.</string>
+    <string name="settings_about">Om</string>
+    <string name="settings_version">Rydd %1$s</string>
+
+    <string name="shortcut_new">Nytt gjøremål</string>
+    <string name="tile_label">Nytt gjøremål</string>
+    <string name="widget_name">I dag</string>
+    <string name="widget_description">Det du har planlagt i dag, til å krysse av fra startskjermen.</string>
+
+    <string name="task_untitled">Nytt gjøremål</string>
+    <string name="project_untitled">Nytt prosjekt</string>
+    <string name="area_untitled">Nytt område</string>
+    <string name="heading_untitled">Ny overskrift</string>
+    <string name="notes_placeholder">Notater</string>
+
+    <string name="quick_entry_save">Lagre</string>
+    <string name="action_duplicate">Dupliser</string>
+    <string name="action_deadline">Frist</string>
+    <string name="action_delete">Slett</string>
+    <string name="action_move">Flytt</string>
+    <string name="move_title">Flytt til</string>
+    <string name="move_nowhere">Ikke noe prosjekt eller område</string>
+    <string name="action_restore">Legg tilbake</string>
+    <string name="action_delete_forever">Slett for godt</string>
+    <string name="action_empty_trash">Tøm papirkurven</string>
+    <string name="action_cancel">Avbryt</string>
+    <string name="undo">Angre</string>
+    <plurals name="undo_trashed">
+        <item quantity="one">Flyttet til papirkurven</item>
+        <item quantity="other">%d gjøremål flyttet til papirkurven</item>
+    </plurals>
+    <string name="undo_project_trashed">Prosjektet ble flyttet til papirkurven</string>
+    <string name="confirm_empty_trash">Slette alt i papirkurven? Dette kan ikke angres.</string>
+    <string name="confirm_delete_area">Slette «%1$s»? Prosjektene og gjøremålene havner i papirkurven.</string>
+    <plurals name="selection_count">
+        <item quantity="one">%d valgt</item>
+        <item quantity="other">%d valgt</item>
+    </plurals>
+    <string name="action_complete">Fullfør</string>
+    <string name="action_cancel_task">Avlys</string>
+    <string name="action_reopen">Merk som åpen</string>
+    <string name="action_new_task">Nytt gjøremål</string>
+    <string name="action_new_project">Nytt prosjekt</string>
+    <string name="action_new_area">Nytt område</string>
+    <string name="action_complete_project">Fullfør prosjektet</string>
+    <string name="action_delete_project">Slett prosjektet</string>
+    <string name="action_delete_area">Slett området</string>
+    <string name="action_new_heading">Ny overskrift</string>
+    <string name="action_delete_heading">Slett overskriften</string>
+    <string name="empty_project">Trykk på + for å legge til det første gjøremålet.</string>
+    <string name="empty_area">Legg til gjøremål eller prosjekter med +.</string>
+</resources>

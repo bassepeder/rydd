@@ -55,12 +55,34 @@ data class DateWords(
             am = listOf("am", "a"),
         )
 
+        val Norwegian = DateWords(
+            today = listOf("i dag", "idag"),
+            evening = listOf("i kveld", "ikveld", "kveld"),
+            tomorrow = listOf("i morgen", "imorgen"),
+            someday = listOf("en gang", "engang"),
+            next = listOf("neste"),
+            inPrefix = listOf("om"),
+            at = listOf("klokka", "klokken", "kl.", "kl", "@"),
+            days = listOf("dager", "dag", "d"),
+            weeks = listOf("uker", "uke", "u"),
+            months = listOf("måneder", "måned", "mnd"),
+            years = listOf("år"),
+            week = listOf("uke"),
+            month = listOf("måned"),
+            pm = emptyList(),
+            am = emptyList(),
+        )
+
+        fun forLocale(locale: Locale): DateWords = when (locale.language) {
+            "nb", "nn", "no" -> Norwegian
+            else -> English
+        }
     }
 }
 
 class DateParser(
     private val locale: Locale = Locale.getDefault(),
-    private val words: DateWords = DateWords.English,
+    private val words: DateWords = DateWords.forLocale(locale),
     private val firstDayOfWeek: DayOfWeek = WeekFields.of(locale).firstDayOfWeek,
 ) {
     private val monthFirst = java.text.DateFormat.getDateInstance(java.text.DateFormat.SHORT, locale)

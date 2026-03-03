@@ -104,7 +104,6 @@
     <string name="search_recent">Recent</string>
     <string name="search_continue">Continue search in notes, checklists and the Logbook</string>
     <string name="search_nothing">Nothing found for “%1$s”</string>
-    <string name="search_release">Release to search</string>
 
     <string name="notification_channel">Reminders</string>
     <string name="notification_complete">Complete</string>

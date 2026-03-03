@@ -31,7 +31,7 @@ fun dayLabel(date: LocalDate, today: LocalDate): String {
     return when {
         days == 0L -> stringResource(R.string.day_today)
         days == 1L -> stringResource(R.string.day_tomorrow)
-        days in 2..6 -> date.dayOfWeek.getDisplayName(TextStyle.FULL, locale())
+        days in 2..6 -> date.dayOfWeek.getDisplayName(TextStyle.FULL, locale()).capitalized(locale())
         else -> shortDate(date, today, locale())
     }
 }
@@ -65,3 +65,6 @@ fun shortDate(date: LocalDate, today: LocalDate): String = shortDate(date, today
 @Composable
 @ReadOnlyComposable
 fun timeLabel(time: LocalTime): String = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale()).format(time)
+
+// Norwegian weekdays and months are lower case, but a label on its own starts with a capital.
+fun String.capitalized(locale: Locale): String = replaceFirstChar { it.titlecase(locale) }

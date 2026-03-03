@@ -22,12 +22,12 @@ import app.rydd.ui.components.Icon
 import app.rydd.ui.components.ProgressPie
 import app.rydd.ui.components.RyddIcons
 import app.rydd.ui.components.Text
+import app.rydd.ui.format.capitalized
 import app.rydd.ui.theme.PreviewSurface
 import app.rydd.ui.theme.Rydd
 import app.rydd.ui.theme.ThemePreviews
 import java.time.LocalDate
 import java.time.format.TextStyle
-import java.util.Locale
 
 @Composable
 fun SectionHeaderRow(
@@ -82,7 +82,7 @@ fun SectionHeaderRow(
                 color = Rydd.colors.accent,
             )
             is SectionHeader.RestOfMonth -> Text(
-                stringResource(R.string.upcoming_rest_of, monthName(header.month, today, withYear = false)),
+                stringResource(R.string.upcoming_rest_of, monthName(header.month, today, withYear = false, standalone = false)),
                 style = Rydd.type.dayNumber,
             )
             is SectionHeader.Month -> Text(monthName(header.month, today, withYear = false), style = Rydd.type.dayNumber)
@@ -102,13 +102,14 @@ fun SectionHeaderRow(
 fun dayName(date: LocalDate, today: LocalDate): String = when (date) {
     today -> stringResource(R.string.day_today)
     today.plusDays(1) -> stringResource(R.string.day_tomorrow)
-    else -> date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())
+    else -> date.dayOfWeek.getDisplayName(TextStyle.FULL, LocalConfiguration.current.locales[0])
+        .capitalized(LocalConfiguration.current.locales[0])
 }
 
 @Composable
-private fun monthName(month: LocalDate, today: LocalDate, withYear: Boolean = true): String {
+private fun monthName(month: LocalDate, today: LocalDate, withYear: Boolean = true, standalone: Boolean = true): String {
     val locale = LocalConfiguration.current.locales[0]
-    val name = month.month.getDisplayName(TextStyle.FULL_STANDALONE, locale)
+    val name = month.month.getDisplayName(TextStyle.FULL_STANDALONE, locale).let { if (standalone) it.capitalized(locale) else it }
     return if (month.year == today.year || !withYear) name else "$name ${month.year}"
 }
 
