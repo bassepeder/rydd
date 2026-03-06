@@ -136,6 +136,14 @@ class DateParser(
             .sortedBy { it.date }
     }
 
+    private fun isDay(text: String): Boolean {
+        if (text.length < 2) return false
+        if ((words.today + words.evening + words.tomorrow).any { it.startsWith(text) }) return true
+        val next = words.next.firstOrNull { text.startsWith("$it ") }
+        val name = if (next != null) text.removePrefix("$next ").trim() else text
+        return name.length >= 2 && DayOfWeek.entries.any { it.getDisplayName(TextStyle.FULL, locale).lowercase(locale).startsWith(name) }
+    }
+
     private fun nextWeekOf(today: LocalDate): LocalDate =
         today.with(TemporalAdjusters.next(firstDayOfWeek))
 
@@ -218,7 +226,8 @@ class DateParser(
         val suffix = match.groupValues[3]
         val hasMinutes = match.groupValues[2].isNotEmpty()
         val hasAt = match.value.trim().let { v -> words.at.any { v.startsWith(it) } }
-        if (suffix.isEmpty() && !hasMinutes && !hasAt) return text to null
+        // A bare number is only a time after a day, so "tomorrow 9" is nine o'clock but "dec 9" stays a date.
+        if (suffix.isEmpty() && !hasMinutes && !hasAt && !isDay(text.substring(0, match.range.first).trim())) return text to null
         var hour = match.groupValues[1].toInt()
         val minute = match.groupValues[2].toIntOrNull() ?: 0
         if (suffix in words.pm && hour < 12) hour += 12

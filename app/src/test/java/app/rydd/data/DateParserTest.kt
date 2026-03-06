@@ -83,4 +83,11 @@ class DateParserTest {
         assertTrue(parser.suggest("", today).isEmpty())
         assertTrue(parser.suggest("banana", today).isEmpty())
     }
+
+    @Test
+    fun `a bare hour after a day is a time`() {
+        assertEquals(Suggestion(on(7, 24), LocalTime.of(9, 0)), first("tomorrow 9"))
+        assertEquals(Suggestion(on(7, 25), LocalTime.of(13, 0)), first("fri 13"))
+        assertEquals(Suggestion(on(12, 9)), first("dec 9"))
+    }
 }

@@ -46,4 +46,9 @@ class NorwegianDateParserTest {
         assertEquals(Suggestion(on(2, 27), LocalTime.of(20, 0)), first("fre kl 20"))
         assertEquals(Suggestion(on(2, 26), LocalTime.of(8, 30)), first("i morgen kl. 8:30"))
     }
+
+    @Test
+    fun `a bare hour after a day`() {
+        assertEquals(Suggestion(on(2, 26), LocalTime.of(9, 0)), first("i morgen 9"))
+    }
 }
