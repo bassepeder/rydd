@@ -172,6 +172,20 @@ fun ListScreen(screen: Screen, store: Store, settings: Settings, app: AppState, 
         )
     }.filter { it.entries.isNotEmpty() || it.header is SectionHeader.Day }
     val visibleIds = sections.flatMap { section -> section.tasks.map { it.id } }
+
+    // Worked out once on the way in. Otherwise the dots vanish while looking.
+    var fresh by remember { mutableStateOf(emptySet<Long>()) }
+    if (screen == Screen.Today) {
+        val todayIds by rememberUpdatedState(visibleIds.toSet())
+        LaunchedEffect(snapshot != null) {
+            if (snapshot == null) return@LaunchedEffect
+            val seen = settings.prefs.value.seenToday
+            fresh = if (seen == null) emptySet() else todayIds - seen
+        }
+        DisposableEffect(Unit) {
+            onDispose { settings.setSeenToday(todayIds) }
+        }
+    }
     val title = spec.title?.let { stringResource(it) }
         ?: project?.title?.ifEmpty { stringResource(R.string.project_untitled) }
         ?: area?.title?.ifEmpty { stringResource(R.string.area_untitled) }
@@ -567,6 +581,7 @@ fun ListScreen(screen: Screen, store: Store, settings: Settings, app: AppState, 
                             today = today,
                             showWhen = spec.showWhen || row.section.showDates,
                             leaving = entry.task.id in leaving,
+                            fresh = entry.task.id in fresh,
                             selection = if (selecting) entry.task.id in selected else null,
                             swipeEnabled = openId == null && reorder.dragging == null && screen != Screen.Trash,
                             actions = actions,

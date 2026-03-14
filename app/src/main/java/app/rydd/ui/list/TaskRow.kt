@@ -114,6 +114,7 @@ fun TaskRow(
     swipeEnabled: Boolean,
     actions: TaskActions,
     modifier: Modifier = Modifier,
+    fresh: Boolean = false,
 ) {
     AnimatedVisibility(
         visible = !leaving,
@@ -127,6 +128,7 @@ fun TaskRow(
             onSwipeLeft = { actions.select(task) },
         ) {
             TaskRowContent(task, checklist, tags, subtitle, open, dimmed, dashed, today, showWhen, selection, actions)
+            if (fresh && !open) FreshDot(Modifier.align(Alignment.CenterStart).padding(start = 5.dp))
         }
     }
 }
@@ -493,6 +495,16 @@ fun RepeatRow(task: Task, modifier: Modifier = Modifier) {
         )
         Icon(RyddIcons.Repeat, tint = colors.inkTertiary, size = 13.dp, modifier = Modifier.padding(start = 6.dp))
     }
+}
+
+@Composable
+private fun FreshDot(modifier: Modifier = Modifier) {
+    val color = Rydd.colors.today
+    Box(
+        modifier
+            .size(6.dp)
+            .drawBehind { drawCircle(color) },
+    )
 }
 
 @ThemePreviews

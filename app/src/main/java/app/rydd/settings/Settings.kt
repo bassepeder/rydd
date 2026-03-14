@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
@@ -21,6 +22,8 @@ data class Prefs(
     val appearance: Appearance = Appearance.SYSTEM,
     val weekStart: DayOfWeek? = null,
     val logging: Logging = Logging.IMMEDIATELY,
+    // null until Today has been opened once
+    val seenToday: Set<Long>? = null,
 )
 
 private val Context.dataStore by preferencesDataStore("settings")
@@ -29,6 +32,7 @@ class Settings(private val context: Context, private val scope: CoroutineScope) 
     private val appearanceKey = stringPreferencesKey("appearance")
     private val weekStartKey = stringPreferencesKey("week_start")
     private val loggingKey = stringPreferencesKey("logging")
+    private val seenTodayKey = stringSetPreferencesKey("seen_today")
 
     val prefs: StateFlow<Prefs> = context.dataStore.data
         .map { stored ->
@@ -36,6 +40,7 @@ class Settings(private val context: Context, private val scope: CoroutineScope) 
                 appearance = stored[appearanceKey]?.let { runCatching { Appearance.valueOf(it) }.getOrNull() } ?: Appearance.SYSTEM,
                 weekStart = stored[weekStartKey]?.let { runCatching { DayOfWeek.valueOf(it) }.getOrNull() },
                 logging = stored[loggingKey]?.let { runCatching { Logging.valueOf(it) }.getOrNull() } ?: Logging.IMMEDIATELY,
+                seenToday = stored[seenTodayKey]?.mapNotNull { it.toLongOrNull() }?.toSet(),
             )
         }
         .stateIn(scope, SharingStarted.Eagerly, Prefs())
@@ -45,6 +50,8 @@ class Settings(private val context: Context, private val scope: CoroutineScope) 
     fun setWeekStart(value: DayOfWeek?) = put { if (value == null) it.remove(weekStartKey) else it[weekStartKey] = value.name }
 
     fun setLogging(value: Logging) = put { it[loggingKey] = value.name }
+
+    fun setSeenToday(ids: Set<Long>) = put { it[seenTodayKey] = ids.map(Long::toString).toSet() }
 
     private fun put(change: (MutablePreferences) -> Unit) {
         scope.launch { context.dataStore.edit(change) }
