@@ -185,4 +185,15 @@
     <string name="action_delete_heading">Delete Heading</string>
     <string name="empty_project">Tap + to add the first to-do.</string>
     <string name="empty_area">Add to-dos or projects with +.</string>
+
+    <string name="later_hide">Hide later to-dos</string>
+    <plurals name="later_show">
+        <item quantity="one">Show %d later to-do</item>
+        <item quantity="other">Show %d later to-dos</item>
+    </plurals>
+    <string name="logged_hide">Hide completed</string>
+    <plurals name="logged_show">
+        <item quantity="one">Show %d completed</item>
+        <item quantity="other">Show %d completed</item>
+    </plurals>
 </resources>

@@ -183,4 +183,15 @@
     <string name="action_delete_heading">Slett overskriften</string>
     <string name="empty_project">Trykk på + for å legge til det første gjøremålet.</string>
     <string name="empty_area">Legg til gjøremål eller prosjekter med +.</string>
+
+    <string name="later_hide">Skjul senere gjøremål</string>
+    <plurals name="later_show">
+        <item quantity="one">Vis %d senere gjøremål</item>
+        <item quantity="other">Vis %d senere gjøremål</item>
+    </plurals>
+    <string name="logged_hide">Skjul fullførte</string>
+    <plurals name="logged_show">
+        <item quantity="one">Vis %d fullført</item>
+        <item quantity="other">Vis %d fullførte</item>
+    </plurals>
 </resources>

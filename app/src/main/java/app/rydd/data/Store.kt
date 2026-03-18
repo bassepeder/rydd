@@ -70,6 +70,8 @@ class Store(
     val trashedProjects: StateFlow<List<Project>> = projects.observeTrashed()
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    fun loggedIn(projectId: Long) = tasks.observeLoggedIn(projectId)
+
     val today: StateFlow<LocalDate> = flow {
         while (true) {
             emit(LocalDate.now())

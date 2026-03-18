@@ -9,6 +9,8 @@ sealed interface SectionHeader {
     data class ProjectGroup(val project: Project, val progress: Float) : SectionHeader
     data class AreaGroup(val area: Area) : SectionHeader
     data class HeadingGroup(val heading: Heading) : SectionHeader
+    data class Later(val count: Int, val expanded: Boolean) : SectionHeader
+    data class Logged(val count: Int, val expanded: Boolean) : SectionHeader
     data class RestOfMonth(val month: LocalDate) : SectionHeader
     data class Month(val month: LocalDate) : SectionHeader
     data class Year(val year: Int) : SectionHeader
@@ -146,23 +148,54 @@ object Lists {
     fun tag(s: Snapshot, tagId: Long): List<ListSection> =
         grouped(s, Search.tagged(s, tagId), s.projects.filter { it.isOpen })
 
-    fun project(s: Snapshot, id: Long): List<ListSection> {
-        val tasks = s.open().filter { it.projectId == id }
+    private fun isLater(task: Task, today: LocalDate) =
+        task.isOpen && (task.start == Start.SOMEDAY || task.startDate?.let { it > today } == true)
+
+    private fun laterAndLogged(
+        s: Snapshot,
+        later: List<Task>,
+        logged: List<Task>,
+        showLater: Boolean,
+        showLogged: Boolean,
+    ): List<ListSection> = listOfNotNull(
+        later.takeIf { it.isNotEmpty() }?.let {
+            ListSection("later", SectionHeader.Later(it.size, showLater), if (showLater) it.map { t -> Entry.TaskEntry(t) } else emptyList(), showDates = true)
+        },
+        logged.takeIf { it.isNotEmpty() }?.let {
+            ListSection("logged", SectionHeader.Logged(it.size, showLogged), if (showLogged) s.withParent(it).map { e -> e.copy(subtitle = null) } else emptyList())
+        },
+    )
+
+    fun project(
+        s: Snapshot,
+        id: Long,
+        today: LocalDate,
+        logged: List<Task> = emptyList(),
+        showLater: Boolean = false,
+        showLogged: Boolean = false,
+    ): List<ListSection> {
+        val all = s.open().filter { it.projectId == id }
+        val tasks = all.filterNot { isLater(it, today) }
         val headings = s.headingsByProject[id].orEmpty()
         val known = headings.map { it.id }.toSet()
         return listOf(ListSection("loose", null, tasks.filter { it.headingId !in known }.map { Entry.TaskEntry(it) })) +
             headings.map { heading ->
-                ListSection("hd${heading.id}", SectionHeader.HeadingGroup(heading), tasks.filter { it.headingId == heading.id }.map { Entry.TaskEntry(it) })
-            }
+                ListSection(
+                    "hd${heading.id}",
+                    SectionHeader.HeadingGroup(heading),
+                    tasks.filter { it.headingId == heading.id }.map { Entry.TaskEntry(it) },
+                )
+            } +
+            laterAndLogged(s, all.filter { isLater(it, today) }, logged, showLater, showLogged)
     }
 
-    fun area(s: Snapshot, id: Long): List<ListSection> {
-        val tasks = s.open().filter { it.areaId == id && it.projectId == null }
+    fun area(s: Snapshot, id: Long, today: LocalDate, showLater: Boolean = false): List<ListSection> {
+        val all = s.open().filter { it.areaId == id && it.projectId == null }
         val projects = s.projects.filter { it.areaId == id && it.isOpen }
         return listOf(
-            ListSection("tasks", null, tasks.map { Entry.TaskEntry(it) }),
+            ListSection("tasks", null, all.filterNot { isLater(it, today) }.map { Entry.TaskEntry(it) }),
             ListSection("projects", null, projects.map { projectEntry(s, it) }),
-        )
+        ) + laterAndLogged(s, all.filter { isLater(it, today) }, emptyList(), showLater, false)
     }
 
     // Same order as the home screen.

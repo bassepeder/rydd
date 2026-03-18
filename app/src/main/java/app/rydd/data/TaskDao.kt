@@ -39,6 +39,9 @@ interface TaskDao {
     @Query("SELECT * FROM tasks WHERE status != 'OPEN' AND trashedAt IS NULL ORDER BY completedAt DESC LIMIT :limit")
     fun observeLogged(limit: Int): Flow<List<Task>>
 
+    @Query("SELECT * FROM tasks WHERE projectId = :projectId AND status != 'OPEN' AND trashedAt IS NULL ORDER BY completedAt DESC")
+    fun observeLoggedIn(projectId: Long): Flow<List<Task>>
+
     @Query("SELECT * FROM tasks WHERE id = :id")
     suspend fun get(id: Long): Task?
 

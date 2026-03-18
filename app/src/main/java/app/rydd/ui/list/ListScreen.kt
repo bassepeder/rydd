@@ -133,6 +133,11 @@ fun ListScreen(screen: Screen, store: Store, settings: Settings, app: AppState, 
         .collectAsStateWithLifecycle()
     val trashedProjects by (if (screen == Screen.Trash) store.trashedProjects else remember { MutableStateFlow(emptyList()) })
         .collectAsStateWithLifecycle()
+    val projectLogged by remember(screen) {
+        if (screen is Screen.Project) store.loggedIn(screen.id) else MutableStateFlow(emptyList())
+    }.collectAsStateWithLifecycle(emptyList())
+    var showLater by rememberSaveable { mutableStateOf(false) }
+    var showLogged by rememberSaveable { mutableStateOf(false) }
     val resources = LocalContext.current.resources
     var confirm by remember { mutableStateOf<ConfirmRequest?>(null) }
     val haptics = rememberHaptics()
@@ -153,8 +158,8 @@ fun ListScreen(screen: Screen, store: Store, settings: Settings, app: AppState, 
         Screen.Someday -> Lists.someday(s)
         Screen.Logbook -> Lists.logbook(s, logged, today, ZoneId.systemDefault())
         Screen.Trash -> Lists.trash(s, trashedTasks, trashedProjects)
-        is Screen.Project -> Lists.project(s, screen.id)
-        is Screen.Area -> Lists.area(s, screen.id)
+        is Screen.Project -> Lists.project(s, screen.id, today, projectLogged, showLater, showLogged)
+        is Screen.Area -> Lists.area(s, screen.id, today, showLater)
         is Screen.Tag -> Lists.tag(s, screen.id)
         Screen.Home, Screen.Settings -> emptyList()
     }
@@ -256,8 +261,11 @@ fun ListScreen(screen: Screen, store: Store, settings: Settings, app: AppState, 
 
     val reorder = remember(listState) {
         ReorderState(listState) { from, to ->
-            from.key == to.key || screen == Screen.Today || screen is Screen.Project ||
-                (screen == Screen.Upcoming && to.header is SectionHeader.Day)
+            val tucked = setOf("later", "logged")
+            from.key !in tucked && to.key !in tucked && (
+                from.key == to.key || screen == Screen.Today || screen is Screen.Project ||
+                    (screen == Screen.Upcoming && to.header is SectionHeader.Day)
+                )
         }
     }
     reorder.onMoved = { haptics.tick() }
@@ -316,7 +324,7 @@ fun ListScreen(screen: Screen, store: Store, settings: Settings, app: AppState, 
         }
     }
 
-    fun allowsNew(section: ListSection): Boolean = when (screen) {
+    fun allowsNew(section: ListSection): Boolean = section.key != "later" && section.key != "logged" && when (screen) {
         Screen.Upcoming -> section.header is SectionHeader.Day
         Screen.Logbook -> false
         Screen.Someday -> section.key != "someday-projects"
@@ -566,6 +574,8 @@ fun ListScreen(screen: Screen, store: Store, settings: Settings, app: AppState, 
                         onClick = when (val header = row.section.header) {
                             is SectionHeader.ProjectGroup -> ({ if (openId != null) close() else open(Screen.Project(header.project.id)) })
                             is SectionHeader.AreaGroup -> ({ if (openId != null) close() else open(Screen.Area(header.area.id)) })
+                            is SectionHeader.Later -> ({ if (openId != null) close() else showLater = !showLater })
+                            is SectionHeader.Logged -> ({ if (openId != null) close() else showLogged = !showLogged })
                             else -> if (openId != null) ::close else null
                         },
                     )

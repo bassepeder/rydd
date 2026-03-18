@@ -1,5 +1,7 @@
 package app.rydd.ui.list
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -10,9 +12,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.rydd.R
@@ -81,6 +86,14 @@ fun SectionHeaderRow(
                 style = Rydd.type.section,
                 color = Rydd.colors.accent,
             )
+            is SectionHeader.Later -> Toggle(
+                if (header.expanded) stringResource(R.string.later_hide) else pluralStringResource(R.plurals.later_show, header.count, header.count),
+                header.expanded,
+            )
+            is SectionHeader.Logged -> Toggle(
+                if (header.expanded) stringResource(R.string.logged_hide) else pluralStringResource(R.plurals.logged_show, header.count, header.count),
+                header.expanded,
+            )
             is SectionHeader.RestOfMonth -> Text(
                 stringResource(R.string.upcoming_rest_of, monthName(header.month, today, withYear = false, standalone = false)),
                 style = Rydd.type.dayNumber,
@@ -93,8 +106,12 @@ fun SectionHeaderRow(
             )
             is SectionHeader.LoggedMonth -> Text(monthName(header.month, today), style = Rydd.type.section)
         }
-        Spacer(Modifier.height(6.dp))
-        Spacer(Modifier.fillMaxWidth().height(1.dp).background(Rydd.colors.separator))
+        if (header !is SectionHeader.Later && header !is SectionHeader.Logged) {
+            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.fillMaxWidth().height(1.dp).background(Rydd.colors.separator))
+        } else {
+            Spacer(Modifier.height(4.dp))
+        }
     }
 }
 
@@ -111,6 +128,15 @@ private fun monthName(month: LocalDate, today: LocalDate, withYear: Boolean = tr
     val locale = LocalConfiguration.current.locales[0]
     val name = month.month.getDisplayName(TextStyle.FULL_STANDALONE, locale).let { if (standalone) it.capitalized(locale) else it }
     return if (month.year == today.year || !withYear) name else "$name ${month.year}"
+}
+
+@Composable
+private fun Toggle(label: String, expanded: Boolean) {
+    val turn by animateFloatAsState(if (expanded) 90f else 0f, spring(dampingRatio = 0.8f, stiffness = 600f))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = Rydd.type.secondary, color = Rydd.colors.inkTertiary)
+        Icon(RyddIcons.Chevron, tint = Rydd.colors.inkTertiary, size = 14.dp, modifier = Modifier.padding(start = 4.dp).rotate(turn))
+    }
 }
 
 @ThemePreviews
