@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -64,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.rydd.R
+import app.rydd.calendar.CalendarEvents
 import app.rydd.data.Destination
 import app.rydd.data.Entry
 import app.rydd.data.ListSection
@@ -111,7 +113,15 @@ private const val LingerMillis = 1600L
 private const val LeaveMillis = 320L
 
 @Composable
-fun ListScreen(screen: Screen, store: Store, settings: Settings, app: AppState, open: (Screen) -> Unit, onBack: () -> Unit) {
+fun ListScreen(
+    screen: Screen,
+    store: Store,
+    settings: Settings,
+    calendar: CalendarEvents,
+    app: AppState,
+    open: (Screen) -> Unit,
+    onBack: () -> Unit,
+) {
     val spec = remember(screen) { specFor(screen) }
     val snapshot by store.snapshot.collectAsStateWithLifecycle()
     val today by store.today.collectAsStateWithLifecycle()
@@ -138,6 +148,11 @@ fun ListScreen(screen: Screen, store: Store, settings: Settings, app: AppState, 
     }.collectAsStateWithLifecycle(emptyList())
     var showLater by rememberSaveable { mutableStateOf(false) }
     var showLogged by rememberSaveable { mutableStateOf(false) }
+    val showsEvents = prefs.showCalendar && (screen == Screen.Today || screen == Screen.Upcoming)
+    val events by remember(showsEvents, today) {
+        if (showsEvents) calendar.observe(today, if (screen == Screen.Today) 1 else 8) else MutableStateFlow(emptyList())
+    }.collectAsStateWithLifecycle(emptyList())
+    val eventsByDay = remember(events) { events.groupBy { it.day(ZoneId.systemDefault()) } }
     val resources = LocalContext.current.resources
     var confirm by remember { mutableStateOf<ConfirmRequest?>(null) }
     val haptics = rememberHaptics()
@@ -519,6 +534,14 @@ fun ListScreen(screen: Screen, store: Store, settings: Settings, app: AppState, 
                 }
                 }
             }
+            if (screen == Screen.Today && events.isNotEmpty()) {
+                item(key = "events") {
+                    Column(Modifier.animateItem().graphicsLayer { alpha = 1f - 0.62f * dim }.padding(start = 20.dp, end = 20.dp, bottom = 6.dp)) {
+                        EventLines(events, onOpen = calendar::open)
+                        Spacer(Modifier.padding(top = 6.dp).fillMaxWidth().height(1.dp).background(colors.separator))
+                    }
+                }
+            }
             if (tagsHere.isNotEmpty()) {
                 item(key = "tag-filter") {
                     TagFilterBar(
@@ -570,6 +593,8 @@ fun ListScreen(screen: Screen, store: Store, settings: Settings, app: AppState, 
                     } else SectionHeaderRow(
                         header = row.section.header!!,
                         today = today,
+                        events = (row.section.header as? SectionHeader.Day)?.let { eventsByDay[it.date] }.orEmpty(),
+                        onOpenEvent = calendar::open,
                         modifier = rowModifier.graphicsLayer { alpha = 1f - 0.62f * dim },
                         onClick = when (val header = row.section.header) {
                             is SectionHeader.ProjectGroup -> ({ if (openId != null) close() else open(Screen.Project(header.project.id)) })

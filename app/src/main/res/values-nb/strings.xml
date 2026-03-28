@@ -194,4 +194,9 @@
         <item quantity="one">Vis %d fullført</item>
         <item quantity="other">Vis %d fullførte</item>
     </plurals>
+    <string name="event_all_day">Hele dagen</string>
+    <string name="event_untitled">Hendelse uten navn</string>
+    <string name="settings_calendar">Kalender</string>
+    <string name="settings_calendar_show">Vis kalenderhendelser</string>
+    <string name="settings_calendar_hint">I dag og Kommende viser det som står i kalenderen din.</string>
 </resources>

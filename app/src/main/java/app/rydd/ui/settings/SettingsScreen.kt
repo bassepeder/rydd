@@ -1,10 +1,13 @@
 package app.rydd.ui.settings
 
+import android.Manifest
 import android.app.AlarmManager
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -32,7 +35,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -42,6 +49,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.rydd.BuildConfig
 import app.rydd.R
+import app.rydd.calendar.CalendarEvents
 import app.rydd.data.BackupFile
 import app.rydd.data.Store
 import app.rydd.settings.Appearance
@@ -67,7 +75,7 @@ import java.time.format.TextStyle
 import android.provider.Settings as SystemSettings
 
 @Composable
-fun SettingsScreen(settings: Settings, store: Store, onBack: () -> Unit) {
+fun SettingsScreen(settings: Settings, store: Store, calendar: CalendarEvents, onBack: () -> Unit) {
     val colors = Rydd.colors
     val context = LocalContext.current
     val locale = context.resources.configuration.locales[0]
@@ -76,6 +84,9 @@ fun SettingsScreen(settings: Settings, store: Store, onBack: () -> Unit) {
     var exact by remember { mutableStateOf(alarms.canScheduleExactAlarms()) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { exact = alarms.canScheduleExactAlarms() }
     val scope = rememberCoroutineScope()
+    val calendarPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        settings.setShowCalendar(granted)
+    }
     var message by remember { mutableStateOf<String?>(null) }
     var pending by remember { mutableStateOf<BackupFile?>(null) }
 
@@ -149,6 +160,21 @@ fun SettingsScreen(settings: Settings, store: Store, onBack: () -> Unit) {
                 }
             }
 
+            item { Section(stringResource(R.string.settings_calendar)) }
+            item {
+                SwitchRow(
+                    stringResource(R.string.settings_calendar_show),
+                    stringResource(R.string.settings_calendar_hint),
+                    checked = prefs.showCalendar && calendar.allowed(),
+                ) { on ->
+                    when {
+                        !on -> settings.setShowCalendar(false)
+                        calendar.allowed() -> settings.setShowCalendar(true)
+                        else -> calendarPermission.launch(Manifest.permission.READ_CALENDAR)
+                    }
+                }
+            }
+
             item { Section(stringResource(R.string.settings_reminders)) }
             item {
                 Column(
@@ -216,6 +242,37 @@ fun SettingsScreen(settings: Settings, store: Store, onBack: () -> Unit) {
 }
 
 @Composable
+private fun SwitchRow(title: String, hint: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    val colors = Rydd.colors
+    val knob by animateFloatAsState(if (checked) 1f else 0f, spring(dampingRatio = 0.7f, stiffness = 700f))
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable { onChange(!checked) }
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title)
+            Text(hint, style = Rydd.type.secondary, color = colors.inkTertiary)
+        }
+        Box(
+            Modifier
+                .padding(start = 12.dp)
+                .size(width = 44.dp, height = 26.dp)
+                .drawBehind {
+                    val radius = size.height / 2
+                    drawRoundRect(lerp(colors.separator, colors.accent, knob), cornerRadius = CornerRadius(radius))
+                    val inset = 3.dp.toPx()
+                    val knobRadius = radius - inset
+                    val x = inset + knobRadius + (size.width - 2 * (inset + knobRadius)) * knob
+                    drawCircle(Color.White, knobRadius, Offset(x, radius))
+                },
+        )
+    }
+}
+
+@Composable
 private fun Action(title: String, hint: String, onClick: () -> Unit) {
     Column(
         Modifier
@@ -276,6 +333,13 @@ private fun SettingsRowsPreview() {
                 label = stringResource(R.string.settings_logging_daily),
                 selected = false,
                 onClick = {},
+            )
+            Section(title = stringResource(R.string.settings_calendar))
+            SwitchRow(
+                title = stringResource(R.string.settings_calendar_show),
+                hint = stringResource(R.string.settings_calendar_hint),
+                checked = true,
+                onChange = {},
             )
             Section(title = stringResource(R.string.settings_data))
             Action(

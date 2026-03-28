@@ -1,6 +1,7 @@
 package app.rydd
 
 import android.app.Application
+import app.rydd.calendar.CalendarEvents
 import app.rydd.data.Lists
 import app.rydd.data.RyddDatabase
 import app.rydd.data.Store
@@ -23,6 +24,7 @@ class RyddApp : Application() {
     val store by lazy { Store(RyddDatabase.create(this), scope) }
     val reminders by lazy { Reminders(this, store, scope) }
     val settings by lazy { Settings(this, scope) }
+    val calendar by lazy { CalendarEvents(this) }
 
     // From tapping a reminder.
     val openTask = MutableStateFlow<Long?>(null)

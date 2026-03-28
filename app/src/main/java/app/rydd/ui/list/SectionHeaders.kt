@@ -21,6 +21,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.rydd.R
+import app.rydd.calendar.CalendarEvent
 import app.rydd.data.Project
 import app.rydd.data.SectionHeader
 import app.rydd.ui.components.Icon
@@ -40,6 +41,8 @@ fun SectionHeaderRow(
     today: LocalDate,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    events: List<CalendarEvent> = emptyList(),
+    onOpenEvent: (CalendarEvent) -> Unit = {},
 ) {
     Column(
         modifier
@@ -106,6 +109,7 @@ fun SectionHeaderRow(
             )
             is SectionHeader.LoggedMonth -> Text(monthName(header.month, today), style = Rydd.type.section)
         }
+        if (events.isNotEmpty()) EventLines(events, onOpenEvent, Modifier.padding(top = 6.dp))
         if (header !is SectionHeader.Later && header !is SectionHeader.Logged) {
             Spacer(Modifier.height(6.dp))
             Spacer(Modifier.fillMaxWidth().height(1.dp).background(Rydd.colors.separator))

@@ -196,4 +196,9 @@
         <item quantity="one">Show %d completed</item>
         <item quantity="other">Show %d completed</item>
     </plurals>
+    <string name="event_all_day">All day</string>
+    <string name="event_untitled">Untitled event</string>
+    <string name="settings_calendar">Calendar</string>
+    <string name="settings_calendar_show">Show calendar events</string>
+    <string name="settings_calendar_hint">Today and Upcoming show what’s in your calendar.</string>
 </resources>

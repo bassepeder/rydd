@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.rydd.calendar.CalendarEvents
 import app.rydd.data.Home
 import app.rydd.data.Store
 import app.rydd.data.home
@@ -35,7 +36,13 @@ import app.rydd.ui.settings.SettingsScreen
 import kotlinx.coroutines.flow.MutableStateFlow
 
 @Composable
-fun RyddRoot(store: Store, settings: Settings, openTask: MutableStateFlow<Long?>, openToday: MutableStateFlow<Boolean>) {
+fun RyddRoot(
+    store: Store,
+    settings: Settings,
+    calendar: CalendarEvents,
+    openTask: MutableStateFlow<Long?>,
+    openToday: MutableStateFlow<Boolean>,
+) {
     val navigator = rememberNavigator()
     val app = remember { AppState() }
     LaunchedEffect(navigator.top) { app.visited(navigator.top) }
@@ -70,8 +77,8 @@ fun RyddRoot(store: Store, settings: Settings, openTask: MutableStateFlow<Long?>
         StackHost(navigator) { screen ->
             when (screen) {
                 Screen.Home -> HomeScreen(store, app, open = navigator::push)
-                Screen.Settings -> SettingsScreen(settings, store, onBack = navigator::pop)
-                else -> ListScreen(screen, store, settings, app, open = navigator::push, onBack = navigator::pop)
+                Screen.Settings -> SettingsScreen(settings, store, calendar, onBack = navigator::pop)
+                else -> ListScreen(screen, store, settings, calendar, app, open = navigator::push, onBack = navigator::pop)
             }
         }
         QuickFind(

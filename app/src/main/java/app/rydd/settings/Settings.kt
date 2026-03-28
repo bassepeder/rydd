@@ -2,6 +2,7 @@ package app.rydd.settings
 
 import android.content.Context
 import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
@@ -24,6 +25,7 @@ data class Prefs(
     val logging: Logging = Logging.IMMEDIATELY,
     // null until Today has been opened once
     val seenToday: Set<Long>? = null,
+    val showCalendar: Boolean = false,
 )
 
 private val Context.dataStore by preferencesDataStore("settings")
@@ -33,6 +35,7 @@ class Settings(private val context: Context, private val scope: CoroutineScope) 
     private val weekStartKey = stringPreferencesKey("week_start")
     private val loggingKey = stringPreferencesKey("logging")
     private val seenTodayKey = stringSetPreferencesKey("seen_today")
+    private val calendarKey = booleanPreferencesKey("show_calendar")
 
     val prefs: StateFlow<Prefs> = context.dataStore.data
         .map { stored ->
@@ -41,6 +44,7 @@ class Settings(private val context: Context, private val scope: CoroutineScope) 
                 weekStart = stored[weekStartKey]?.let { runCatching { DayOfWeek.valueOf(it) }.getOrNull() },
                 logging = stored[loggingKey]?.let { runCatching { Logging.valueOf(it) }.getOrNull() } ?: Logging.IMMEDIATELY,
                 seenToday = stored[seenTodayKey]?.mapNotNull { it.toLongOrNull() }?.toSet(),
+                showCalendar = stored[calendarKey] ?: false,
             )
         }
         .stateIn(scope, SharingStarted.Eagerly, Prefs())
@@ -50,6 +54,8 @@ class Settings(private val context: Context, private val scope: CoroutineScope) 
     fun setWeekStart(value: DayOfWeek?) = put { if (value == null) it.remove(weekStartKey) else it[weekStartKey] = value.name }
 
     fun setLogging(value: Logging) = put { it[loggingKey] = value.name }
+
+    fun setShowCalendar(value: Boolean) = put { it[calendarKey] = value }
 
     fun setSeenToday(ids: Set<Long>) = put { it[seenTodayKey] = ids.map(Long::toString).toSet() }
 
