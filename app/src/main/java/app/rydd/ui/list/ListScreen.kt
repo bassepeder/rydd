@@ -63,6 +63,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.rydd.R
 import app.rydd.calendar.CalendarEvents
@@ -205,6 +207,7 @@ fun ListScreen(
         DisposableEffect(Unit) {
             onDispose { settings.setSeenToday(todayIds) }
         }
+        LifecycleEventEffect(Lifecycle.Event.ON_STOP) { settings.setSeenToday(todayIds) }
     }
     val title = spec.title?.let { stringResource(it) }
         ?: project?.title?.ifEmpty { stringResource(R.string.project_untitled) }
