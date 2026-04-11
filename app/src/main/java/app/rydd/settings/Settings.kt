@@ -36,6 +36,17 @@ class Settings(private val context: Context, private val scope: CoroutineScope) 
     private val loggingKey = stringPreferencesKey("logging")
     private val seenTodayKey = stringSetPreferencesKey("seen_today")
     private val calendarKey = booleanPreferencesKey("show_calendar")
+    private val welcomedKey = booleanPreferencesKey("welcomed")
+
+    // true only the first time on a fresh install
+    suspend fun firstLaunch(): Boolean {
+        var first = false
+        context.dataStore.edit {
+            first = it[welcomedKey] != true
+            it[welcomedKey] = true
+        }
+        return first
+    }
 
     val prefs: StateFlow<Prefs> = context.dataStore.data
         .map { stored ->

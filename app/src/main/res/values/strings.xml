@@ -201,4 +201,17 @@
     <string name="settings_calendar">Calendar</string>
     <string name="settings_calendar_show">Show calendar events</string>
     <string name="settings_calendar_hint">Today and Upcoming show what’s in your calendar.</string>
+
+    <string name="welcome_project">Welcome to Rydd</string>
+    <string name="welcome_notes">A few to-dos to get to know the app. Tick them off as you go, and delete the project when you’re done.</string>
+    <string name="welcome_open">Tap a to-do to open it</string>
+    <string name="welcome_open_notes">Notes, checklists, tags and dates all live in here. Tap outside the card to close it.</string>
+    <string name="welcome_schedule">Swipe right to decide when to do it</string>
+    <string name="welcome_select">Swipe left to select, then tap others to add them</string>
+    <string name="welcome_move">Press and hold to drag a to-do somewhere else</string>
+    <string name="welcome_plus">Drag the + button to where a new to-do should go</string>
+    <string name="welcome_search">Pull down on any list to search</string>
+    <string name="welcome_cancel">Press and hold a checkbox to cancel instead of completing</string>
+    <string name="welcome_dates">Type dates like fri, in 3 days or tomorrow 8pm</string>
+    <string name="welcome_inbox">Things you jot down land in the Inbox</string>
 </resources>

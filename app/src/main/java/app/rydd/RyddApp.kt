@@ -34,6 +34,7 @@ class RyddApp : Application() {
     override fun onCreate() {
         super.onCreate()
         reminders.start()
+        scope.launch { if (settings.firstLaunch()) store.welcome(this@RyddApp) }
         scope.launch {
             combine(store.snapshot.filterNotNull(), store.today) { snapshot, today -> Lists.today(snapshot, today) }
                 .distinctUntilChanged()

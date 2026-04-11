@@ -199,4 +199,17 @@
     <string name="settings_calendar">Kalender</string>
     <string name="settings_calendar_show">Vis kalenderhendelser</string>
     <string name="settings_calendar_hint">I dag og Kommende viser det som står i kalenderen din.</string>
+
+    <string name="welcome_project">Velkommen til Rydd</string>
+    <string name="welcome_notes">Noen gjøremål for å bli kjent med appen. Kryss dem av underveis, og slett prosjektet når du er ferdig.</string>
+    <string name="welcome_open">Trykk på et gjøremål for å åpne det</string>
+    <string name="welcome_open_notes">Notater, sjekklister, tagger og datoer bor her inne. Trykk utenfor kortet for å lukke det.</string>
+    <string name="welcome_schedule">Sveip til høyre for å bestemme når du skal gjøre det</string>
+    <string name="welcome_select">Sveip til venstre for å velge, og trykk på flere for å legge dem til</string>
+    <string name="welcome_move">Hold inne for å dra et gjøremål et annet sted</string>
+    <string name="welcome_plus">Dra +-knappen dit et nytt gjøremål skal ligge</string>
+    <string name="welcome_search">Dra ned i en liste for å søke</string>
+    <string name="welcome_cancel">Hold inne en avkrysningsboks for å avlyse i stedet for å fullføre</string>
+    <string name="welcome_dates">Skriv datoer som fre, om 3 dager eller i morgen kl 20</string>
+    <string name="welcome_inbox">Det du noterer deg, havner i innboksen</string>
 </resources>
