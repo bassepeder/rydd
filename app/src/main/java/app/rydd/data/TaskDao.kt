@@ -9,6 +9,9 @@ import java.time.Instant
 
 @Dao
 interface TaskDao {
+    @Query("SELECT COUNT(*) FROM tasks")
+    suspend fun count(): Int
+
     @Query("SELECT * FROM tasks WHERE trashedAt IS NULL AND (status = 'OPEN' OR completedAt >= :since) ORDER BY sortOrder")
     fun observeActive(since: Instant): Flow<List<Task>>
 

@@ -121,7 +121,10 @@ class Store(
 
     suspend fun task(id: Long): Task? = tasks.get(id)
 
-    suspend fun welcome(context: Context) = writes.withLock { db.welcome(context, today.value) }
+    // Not on a phone that already has to-dos, like one updated from before the welcome project.
+    suspend fun welcome(context: Context) = writes.withLock {
+        if (tasks.count() == 0) db.welcome(context, today.value)
+    }
 
     fun snooze(id: Long, date: LocalDate, time: LocalTime?) = edit(id) {
         it.copy(start = Start.ANYTIME, startDate = date, reminder = time ?: it.reminder)
