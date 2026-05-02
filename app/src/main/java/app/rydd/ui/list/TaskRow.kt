@@ -181,7 +181,7 @@ private fun TaskRowContent(
                 .fillMaxWidth()
                 .heightIn(min = 46.dp)
                 .padding(start = (6 - 4 * progress).dp, end = 20.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Top,
         ) {
             Box {
                 var statusMenu by remember { mutableStateOf(false) }
@@ -235,20 +235,22 @@ private fun TaskRowContent(
             val deadline = task.deadline
             if (deadline != null && !open) {
                 val due = deadline <= today
-                Icon(RyddIcons.DeadlineFilled, tint = if (due) colors.deadline else colors.inkTertiary, size = 12.dp)
-                Spacer(Modifier.width(4.dp))
-                Text(
-                    deadlineLabel(deadline, today),
-                    style = Rydd.type.caption,
-                    color = if (due) colors.deadline else colors.inkTertiary,
-                )
+                Row(Modifier.padding(top = 15.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(RyddIcons.DeadlineFilled, tint = if (due) colors.deadline else colors.inkTertiary, size = 12.dp)
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        deadlineLabel(deadline, today),
+                        style = Rydd.type.caption,
+                        color = if (due) colors.deadline else colors.inkTertiary,
+                    )
+                }
             }
             AnimatedVisibility(
                 visible = selection != null,
                 enter = fadeIn(tween(160)) + expandHorizontally(spring(stiffness = 700f)),
                 exit = fadeOut(tween(120)) + shrinkHorizontally(tween(160)),
             ) {
-                SelectionMark(selection == true, Modifier.padding(start = 12.dp))
+                SelectionMark(selection == true, Modifier.padding(start = 12.dp, top = 12.dp))
             }
         }
         AnimatedVisibility(
