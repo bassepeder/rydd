@@ -22,7 +22,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.rydd.R
 import app.rydd.ui.components.Icon
 import app.rydd.ui.components.RyddIcons
 import app.rydd.ui.components.Text
@@ -60,7 +65,7 @@ fun TopBar(
             .statusBarsPadding()
             .height(TopBarHeight),
     ) {
-        BarButton(RyddIcons.Back, onBack, Modifier.align(Alignment.CenterStart).padding(start = 6.dp))
+        BarButton(RyddIcons.Back, stringResource(R.string.a11y_back), onBack, Modifier.align(Alignment.CenterStart).padding(start = 6.dp))
         Text(
             title,
             style = Rydd.type.title,
@@ -78,12 +83,13 @@ fun TopBar(
 }
 
 @Composable
-fun BarButton(icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun BarButton(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
         modifier
             .size(44.dp)
             .clip(CircleShape)
-            .clickable(onClick = onClick),
+            .clickable(onClickLabel = label, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, tint = Rydd.colors.accent, size = 24.dp)

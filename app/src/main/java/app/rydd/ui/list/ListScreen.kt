@@ -693,7 +693,7 @@ fun ListScreen(
             }
             if (items.isNotEmpty()) {
                 Box(Modifier.align(Alignment.CenterEnd).padding(end = 6.dp)) {
-                    BarButton(RyddIcons.More, onClick = { menu = true })
+                    BarButton(RyddIcons.More, stringResource(R.string.a11y_more), onClick = { menu = true })
                     Menu(menu, onDismiss = { menu = false }, items = items, offset = IntOffset(0, 120))
                 }
             }

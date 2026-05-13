@@ -28,8 +28,15 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import app.rydd.R
 import app.rydd.ui.theme.PreviewSurface
 import app.rydd.ui.theme.Rydd
 import app.rydd.ui.theme.ThemePreviews
@@ -53,6 +60,7 @@ fun PlusButton(onClick: () -> Unit, modifier: Modifier = Modifier, drag: PlusDra
     var lifted by remember { mutableStateOf(false) }
     var home by remember { mutableStateOf(Offset.Zero) }
     val click by rememberUpdatedState(onClick)
+    val newLabel = stringResource(R.string.action_new_task)
     val target by rememberUpdatedState(drag)
     val scale by animateFloatAsState(
         when {
@@ -104,7 +112,12 @@ fun PlusButton(onClick: () -> Unit, modifier: Modifier = Modifier, drag: PlusDra
                 scaleY = scale
             }
             .shadow(if (lifted) 18.dp else 10.dp, CircleShape, ambientColor = Rydd.colors.accent, spotColor = Rydd.colors.accent)
-            .background(Rydd.colors.accent, CircleShape),
+            .background(Rydd.colors.accent, CircleShape)
+            .semantics {
+                contentDescription = newLabel
+                role = Role.Button
+                onClick(label = newLabel) { click(); true }
+            },
         contentAlignment = Alignment.Center,
     ) {
         Icon(RyddIcons.Plus, tint = Rydd.colors.onAccent, size = 26.dp)

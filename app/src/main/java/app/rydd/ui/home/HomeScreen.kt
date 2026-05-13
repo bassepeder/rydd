@@ -37,6 +37,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -73,6 +75,7 @@ fun HomeScreen(store: Store, app: AppState, open: (Screen) -> Unit) {
     val scope = rememberCoroutineScope()
     var menu by remember { mutableStateOf(false) }
     val projects = s.projects.filter { it.isActive(today) }
+    val settingsLabel = stringResource(R.string.settings_title)
 
     Box(
         Modifier
@@ -149,7 +152,8 @@ fun HomeScreen(store: Store, app: AppState, open: (Screen) -> Unit) {
                 .padding(start = 14.dp, bottom = 26.dp)
                 .size(44.dp)
                 .clip(CircleShape)
-                .clickable { open(Screen.Settings) },
+                .clickable(onClickLabel = stringResource(R.string.settings_title)) { open(Screen.Settings) }
+                .semantics { contentDescription = settingsLabel },
             contentAlignment = Alignment.Center,
         ) {
             Icon(RyddIcons.Settings, tint = colors.inkSecondary, size = 22.dp)

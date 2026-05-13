@@ -48,13 +48,13 @@ fun CardToolbar(onMove: () -> Unit, onDelete: () -> Unit, onDuplicate: () -> Uni
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            BarButton(RyddIcons.Move, onMove)
+            BarButton(RyddIcons.Move, stringResource(R.string.action_move), onMove)
         }
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            BarButton(RyddIcons.Trash, onDelete)
+            BarButton(RyddIcons.Trash, stringResource(R.string.action_delete), onDelete)
         }
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            BarButton(RyddIcons.More, onClick = { more = true })
+            BarButton(RyddIcons.More, stringResource(R.string.a11y_more), onClick = { more = true })
             Menu(
                 expanded = more,
                 onDismiss = { more = false },
@@ -94,17 +94,17 @@ fun SelectionToolbar(
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BarButton(RyddIcons.Close, onClear)
+        BarButton(RyddIcons.Close, stringResource(R.string.a11y_clear_selection), onClear)
         Text(
             pluralStringResource(R.plurals.selection_count, count, count),
             style = Rydd.type.bodyStrong,
             modifier = Modifier.weight(1f).padding(start = 4.dp),
         )
-        BarButton(RyddIcons.Upcoming, onWhen)
-        BarButton(RyddIcons.Move, onMove)
-        BarButton(RyddIcons.Trash, onDelete)
+        BarButton(RyddIcons.Upcoming, stringResource(R.string.action_when), onWhen)
+        BarButton(RyddIcons.Move, stringResource(R.string.action_move), onMove)
+        BarButton(RyddIcons.Trash, stringResource(R.string.action_delete), onDelete)
         Box {
-            BarButton(RyddIcons.More, onClick = { more = true })
+            BarButton(RyddIcons.More, stringResource(R.string.a11y_more), onClick = { more = true })
             Menu(
                 expanded = more,
                 onDismiss = { more = false },

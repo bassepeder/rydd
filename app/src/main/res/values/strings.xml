@@ -151,6 +151,7 @@
 
     <string name="quick_entry_save">Save</string>
     <string name="action_duplicate">Duplicate</string>
+    <string name="action_when">When</string>
     <string name="action_deadline">Deadline</string>
     <string name="action_delete">Delete</string>
     <string name="action_move">Move</string>
@@ -214,4 +215,10 @@
     <string name="welcome_cancel">Press and hold a checkbox to cancel instead of completing</string>
     <string name="welcome_dates">Type dates like fri, in 3 days or tomorrow 8pm</string>
     <string name="welcome_inbox">Things you jot down land in the Inbox</string>
+
+    <string name="a11y_back">Back</string>
+    <string name="a11y_more">More</string>
+    <string name="a11y_clear_selection">Clear selection</string>
+    <string name="a11y_select">Select</string>
+    <string name="a11y_checklist">Add a checklist</string>
 </resources>

@@ -46,6 +46,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -122,10 +127,23 @@ fun TaskRow(
         exit = shrinkVertically(tween(300), shrinkTowards = Alignment.Top) + fadeOut(tween(200)),
         modifier = modifier,
     ) {
+        val schedule = stringResource(R.string.action_when)
+        val select = stringResource(R.string.a11y_select)
+        val tagsLabel = stringResource(R.string.tags_title)
         SwipeRow(
             enabled = swipeEnabled && !open && task.isOpen,
             onSwipeRight = { actions.pickWhen(task) },
             onSwipeLeft = { actions.select(task) },
+            // The swipes do these too, but TalkBack can't swipe a single row.
+            modifier = Modifier.semantics {
+                if (task.isOpen && !open) {
+                    customActions = listOf(
+                        CustomAccessibilityAction(schedule) { actions.pickWhen(task); true },
+                        CustomAccessibilityAction(select) { actions.select(task); true },
+                        CustomAccessibilityAction(tagsLabel) { actions.pickTags(task); true },
+                    )
+                }
+            },
         ) {
             TaskRowContent(task, checklist, tags, subtitle, open, dimmed, dashed, today, showWhen, selection, actions)
             if (fresh && !open) FreshDot(Modifier.align(Alignment.CenterStart).padding(start = 5.dp))
@@ -399,10 +417,12 @@ private fun CardDetails(task: Task, checklist: List<ChecklistItem>, tags: List<T
             )
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            if (tags.isEmpty()) CardButton(RyddIcons.Tag) { actions.pickTags(task) }
-            if (checklist.isEmpty()) CardButton(RyddIcons.Checklist) { actions.addItem(task, null) { focusItem = it } }
-            if (choice == null) CardButton(RyddIcons.Upcoming) { actions.pickWhen(task) }
-            if (deadline == null) CardButton(RyddIcons.Deadline) { actions.pickDeadline(task) }
+            if (tags.isEmpty()) CardButton(RyddIcons.Tag, stringResource(R.string.tags_title)) { actions.pickTags(task) }
+            if (checklist.isEmpty()) {
+                CardButton(RyddIcons.Checklist, stringResource(R.string.a11y_checklist)) { actions.addItem(task, null) { focusItem = it } }
+            }
+            if (choice == null) CardButton(RyddIcons.Upcoming, stringResource(R.string.action_when)) { actions.pickWhen(task) }
+            if (deadline == null) CardButton(RyddIcons.Deadline, stringResource(R.string.action_deadline)) { actions.pickDeadline(task) }
         }
     }
 }
@@ -444,12 +464,13 @@ private fun Attribute(
 }
 
 @Composable
-private fun CardButton(icon: ImageVector, onClick: () -> Unit) {
+private fun CardButton(icon: ImageVector, label: String, onClick: () -> Unit) {
     Box(
         Modifier
             .size(40.dp)
             .clip(CircleShape)
-            .clickable(onClick = onClick),
+            .clickable(onClickLabel = label, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, tint = Rydd.colors.inkTertiary, size = 20.dp)

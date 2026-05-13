@@ -149,6 +149,7 @@
 
     <string name="quick_entry_save">Lagre</string>
     <string name="action_duplicate">Dupliser</string>
+    <string name="action_when">Når</string>
     <string name="action_deadline">Frist</string>
     <string name="action_delete">Slett</string>
     <string name="action_move">Flytt</string>
@@ -212,4 +213,10 @@
     <string name="welcome_cancel">Hold inne en avkrysningsboks for å avlyse i stedet for å fullføre</string>
     <string name="welcome_dates">Skriv datoer som fre, om 3 dager eller i morgen kl 20</string>
     <string name="welcome_inbox">Det du noterer deg, havner i innboksen</string>
+
+    <string name="a11y_back">Tilbake</string>
+    <string name="a11y_more">Mer</string>
+    <string name="a11y_clear_selection">Fjern valget</string>
+    <string name="a11y_select">Velg</string>
+    <string name="a11y_checklist">Legg til sjekkliste</string>
 </resources>

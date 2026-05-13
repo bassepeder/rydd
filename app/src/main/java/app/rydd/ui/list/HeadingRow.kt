@@ -51,7 +51,7 @@ fun HeadingRow(
                 modifier = Modifier.weight(1f),
             )
             Box {
-                BarButton(RyddIcons.More, onClick = { menu = true })
+                BarButton(RyddIcons.More, stringResource(R.string.a11y_more), onClick = { menu = true })
                 Menu(
                     expanded = menu,
                     onDismiss = { menu = false },

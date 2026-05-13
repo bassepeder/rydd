@@ -30,6 +30,9 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.rydd.ui.theme.PreviewSurface
@@ -78,7 +81,10 @@ fun Checkbox(
                 role = Role.Checkbox,
                 onLongClick = onLongPress,
                 onClick = { onToggle(state == CheckState.Open) },
-            ),
+            )
+            .semantics {
+                toggleableState = if (state == CheckState.Open) ToggleableState.Off else ToggleableState.On
+            },
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.size(size)) {
