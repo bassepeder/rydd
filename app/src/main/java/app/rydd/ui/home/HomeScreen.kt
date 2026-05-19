@@ -1,5 +1,7 @@
 package app.rydd.ui.home
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -31,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -137,11 +140,31 @@ fun HomeScreen(store: Store, app: AppState, open: (Screen) -> Unit) {
                             RyddIcons.Area,
                             colors.inkSecondary,
                             bold = true,
+                            trailing = {
+                                val inArea = projects.count { it.areaId == area.id }
+                                if (inArea > 0) {
+                                    val turn by animateFloatAsState(if (area.collapsed) 0f else 90f, spring(dampingRatio = 0.8f, stiffness = 600f))
+                                    Box(
+                                        Modifier
+                                            .size(36.dp)
+                                            .clip(CircleShape)
+                                            .clickable(onClickLabel = stringResource(if (area.collapsed) R.string.a11y_expand else R.string.a11y_collapse)) {
+                                                store.editArea(area.id) { it.copy(collapsed = !it.collapsed) }
+                                            },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        if (area.collapsed) Text(inArea.toString(), style = Rydd.type.secondary, color = colors.inkTertiary, modifier = Modifier.padding(end = 26.dp))
+                                        Icon(RyddIcons.Chevron, tint = colors.inkTertiary, size = 16.dp, modifier = Modifier.rotate(turn))
+                                    }
+                                }
+                            },
                         ) { open(Screen.Area(area.id)) }
                     }
                 }
-                items(projects.filter { it.areaId == area.id }, key = { "p${it.id}" }) {
-                    ProjectHomeRow(it, s, Modifier.animateItem(), open)
+                if (!area.collapsed) {
+                    items(projects.filter { it.areaId == area.id }, key = { "p${it.id}" }) {
+                        ProjectHomeRow(it, s, Modifier.animateItem(), open)
+                    }
                 }
             }
         }
@@ -220,6 +243,7 @@ private fun HomeRow(
     count: Int = 0,
     bold: Boolean = false,
     due: Int = 0,
+    trailing: @Composable () -> Unit = {},
     onClick: () -> Unit,
 ) {
     Row(
@@ -250,6 +274,7 @@ private fun HomeRow(
             )
         }
         if (count > 0) Text(count.toString(), style = Rydd.type.secondary, color = Rydd.colors.inkTertiary)
+        trailing()
     }
 }
 

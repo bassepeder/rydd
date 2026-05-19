@@ -221,4 +221,10 @@
     <string name="a11y_clear_selection">Clear selection</string>
     <string name="a11y_select">Select</string>
     <string name="a11y_checklist">Add a checklist</string>
+    <string name="action_move_project">Move…</string>
+    <string name="action_project_someday">Move to Someday</string>
+    <string name="action_project_active">Make Active</string>
+    <string name="move_no_area">No Area</string>
+    <string name="a11y_expand">Show projects</string>
+    <string name="a11y_collapse">Hide projects</string>
 </resources>

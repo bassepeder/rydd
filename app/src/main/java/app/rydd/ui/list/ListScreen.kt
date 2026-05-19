@@ -435,6 +435,7 @@ fun ListScreen(
     var tagPicker by remember { mutableStateOf<List<Long>?>(null) }
     var moving by remember { mutableStateOf<List<Long>?>(null) }
     var repeating by remember { mutableStateOf<Long?>(null) }
+    var movingProject by remember { mutableStateOf<Long?>(null) }
     val actions = remember(store) {
         TaskActions(
             toggle = { task, done ->
@@ -665,6 +666,16 @@ fun ListScreen(
                             app.pendingHeading = store.addHeading(project.id, last, emptyList())
                         }
                     },
+                    MenuItem(stringResource(R.string.action_move_project), RyddIcons.Move) { movingProject = project.id },
+                    if (project.start == Start.SOMEDAY) {
+                        MenuItem(stringResource(R.string.action_project_active), RyddIcons.Anytime) {
+                            store.editProject(project.id) { it.copy(start = Start.ANYTIME) }
+                        }
+                    } else {
+                        MenuItem(stringResource(R.string.action_project_someday), RyddIcons.Someday) {
+                            store.editProject(project.id) { it.copy(start = Start.SOMEDAY, startDate = null) }
+                        }
+                    },
                     MenuItem(stringResource(R.string.action_complete_project), RyddIcons.Logbook) {
                         store.completeProject(project.id)
                     },
@@ -820,6 +831,15 @@ fun ListScreen(
             RepeatPicker(task.repeatRule) { rule ->
                 repeating = null
                 store.setRepeat(task.id, rule)
+            }
+        }
+
+        Sheet(visible = movingProject != null, onDismiss = { movingProject = null }) {
+            val id = movingProject ?: return@Sheet
+            AreaList(s, current = s.projectsById[id]?.areaId) { areaId ->
+                movingProject = null
+                haptics.confirm()
+                store.editProject(id) { it.copy(areaId = areaId) }
             }
         }
 

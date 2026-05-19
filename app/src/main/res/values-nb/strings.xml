@@ -219,4 +219,10 @@
     <string name="a11y_clear_selection">Fjern valget</string>
     <string name="a11y_select">Velg</string>
     <string name="a11y_checklist">Legg til sjekkliste</string>
+    <string name="action_move_project">Flytt…</string>
+    <string name="action_project_someday">Flytt til En gang</string>
+    <string name="action_project_active">Gjør aktivt</string>
+    <string name="move_no_area">Ikke noe område</string>
+    <string name="a11y_expand">Vis prosjektene</string>
+    <string name="a11y_collapse">Skjul prosjektene</string>
 </resources>

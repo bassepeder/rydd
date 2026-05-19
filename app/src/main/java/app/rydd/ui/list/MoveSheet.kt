@@ -117,6 +117,31 @@ private fun Label(text: String, color: Color = Rydd.colors.ink, bold: Boolean = 
     }
 }
 
+@Composable
+fun AreaList(s: Snapshot, current: Long?, onPick: (Long?) -> Unit) {
+    val colors = Rydd.colors
+    Text(
+        stringResource(R.string.move_title),
+        style = Rydd.type.title,
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        textAlign = TextAlign.Center,
+    )
+    LazyColumn(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+        item {
+            MoveRow(current == null, onClick = { onPick(null) }) {
+                Icon(RyddIcons.Close, tint = colors.inkTertiary, size = 20.dp)
+                Label(stringResource(R.string.move_no_area), colors.inkSecondary)
+            }
+        }
+        items(s.areas, key = { "a${it.id}" }) { area ->
+            MoveRow(current == area.id, onClick = { onPick(area.id) }) {
+                Icon(RyddIcons.Area, tint = colors.inkSecondary, size = 20.dp)
+                Label(area.title.ifEmpty { stringResource(R.string.area_untitled) }, bold = true)
+            }
+        }
+    }
+}
+
 @ThemePreviews
 @Composable
 private fun MoveListPreview() {
@@ -130,6 +155,7 @@ private fun MoveListPreview() {
     PreviewSurface {
         Column {
             MoveList(s = snapshot, current = Destination.Inbox, onPick = {})
+            AreaList(s = snapshot, current = 1L, onPick = {})
         }
     }
 }
