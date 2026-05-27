@@ -82,6 +82,7 @@ import app.rydd.data.When
 import app.rydd.settings.Logging
 import app.rydd.settings.Settings
 import app.rydd.ui.AppState
+import app.rydd.ui.Shortcut
 import app.rydd.ui.components.Confirm
 import app.rydd.ui.components.Icon
 import app.rydd.ui.components.Menu
@@ -432,6 +433,26 @@ fun ListScreen(
     }
 
     var picker by remember { mutableStateOf<Picker?>(null) }
+
+    val targets = { openId?.let(::listOf) ?: selected.toList() }
+    val onShortcut: (Shortcut) -> Unit = { shortcut ->
+        when (shortcut) {
+            Shortcut.New -> spec.newTask?.let { make -> scope.launch { app.pendingOpen = store.add(make(today)) } }
+            Shortcut.Today -> targets().takeIf { it.isNotEmpty() }?.let { store.schedule(it, When.Today) }
+            Shortcut.Evening -> targets().takeIf { it.isNotEmpty() }?.let { store.schedule(it, When.Evening) }
+            Shortcut.Someday -> targets().takeIf { it.isNotEmpty() }?.let { store.schedule(it, When.Someday) }
+            Shortcut.Delete -> targets().takeIf { it.isNotEmpty() }?.let { ids ->
+                openId = null
+                selected.clear()
+                trash(ids)
+            }
+            Shortcut.Find -> {}
+        }
+    }
+    DisposableEffect(app) {
+        app.onShortcut = onShortcut
+        onDispose { if (app.onShortcut === onShortcut) app.onShortcut = null }
+    }
     var tagPicker by remember { mutableStateOf<List<Long>?>(null) }
     var moving by remember { mutableStateOf<List<Long>?>(null) }
     var repeating by remember { mutableStateOf<Long?>(null) }

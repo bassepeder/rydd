@@ -3,6 +3,7 @@ package app.rydd
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -14,6 +15,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.rydd.reminders.ReminderReceiver
 import app.rydd.settings.Appearance
 import app.rydd.ui.RyddRoot
+import app.rydd.ui.shortcutFor
 import app.rydd.ui.theme.RyddTheme
 
 class MainActivity : ComponentActivity() {
@@ -35,9 +37,14 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
             RyddTheme(dark = dark, weekStart = prefs.weekStart) {
-                RyddRoot(app.store, app.settings, app.calendar, app.openTask, app.openToday)
+                RyddRoot(app.store, app.settings, app.calendar, app.openTask, app.openToday, app.shortcuts)
             }
         }
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        val shortcut = shortcutFor(keyCode, event) ?: return super.onKeyDown(keyCode, event)
+        return (application as RyddApp).shortcuts.tryEmit(shortcut)
     }
 
     override fun onNewIntent(intent: Intent) {

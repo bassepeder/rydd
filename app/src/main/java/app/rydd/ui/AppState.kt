@@ -17,6 +17,9 @@ class AppState {
 
     var quickFind by mutableStateOf(false)
 
+    // null on screens without shortcuts
+    var onShortcut: ((Shortcut) -> Unit)? = null
+
     // Ask for notifications the first time a reminder is set.
     var askNotifications by mutableStateOf(false)
 

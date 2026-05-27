@@ -7,11 +7,13 @@ import app.rydd.data.RyddDatabase
 import app.rydd.data.Store
 import app.rydd.reminders.Reminders
 import app.rydd.settings.Settings
+import app.rydd.ui.Shortcut
 import app.rydd.widget.refreshWidgets
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
@@ -29,6 +31,7 @@ class RyddApp : Application() {
     // From tapping a reminder.
     val openTask = MutableStateFlow<Long?>(null)
     val openToday = MutableStateFlow(false)
+    val shortcuts = MutableSharedFlow<Shortcut>(extraBufferCapacity = 4)
 
     @OptIn(FlowPreview::class)
     override fun onCreate() {

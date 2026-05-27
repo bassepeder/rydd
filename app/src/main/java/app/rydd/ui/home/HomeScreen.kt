@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,6 +55,7 @@ import app.rydd.data.Snapshot
 import app.rydd.data.Store
 import app.rydd.data.Task
 import app.rydd.ui.AppState
+import app.rydd.ui.Shortcut
 import app.rydd.ui.components.Icon
 import app.rydd.ui.components.Menu
 import app.rydd.ui.components.MenuItem
@@ -79,6 +81,18 @@ fun HomeScreen(store: Store, app: AppState, open: (Screen) -> Unit) {
     var menu by remember { mutableStateOf(false) }
     val projects = s.projects.filter { it.isActive(today) }
     val settingsLabel = stringResource(R.string.settings_title)
+    DisposableEffect(app) {
+        val handler: (Shortcut) -> Unit = { shortcut ->
+            if (shortcut == Shortcut.New) {
+                scope.launch {
+                    app.pendingOpen = store.add(Task())
+                    open(Screen.Inbox)
+                }
+            }
+        }
+        app.onShortcut = handler
+        onDispose { if (app.onShortcut === handler) app.onShortcut = null }
+    }
 
     Box(
         Modifier

@@ -34,6 +34,7 @@ import app.rydd.ui.nav.rememberNavigator
 import app.rydd.ui.search.QuickFind
 import app.rydd.ui.settings.SettingsScreen
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 
 @Composable
 fun RyddRoot(
@@ -42,6 +43,7 @@ fun RyddRoot(
     calendar: CalendarEvents,
     openTask: MutableStateFlow<Long?>,
     openToday: MutableStateFlow<Boolean>,
+    shortcuts: SharedFlow<Shortcut>,
 ) {
     val navigator = rememberNavigator()
     val app = remember { AppState() }
@@ -63,6 +65,16 @@ fun RyddRoot(
         if (!todayRequested) return@LaunchedEffect
         openToday.value = false
         if (navigator.top != Screen.Today) navigator.push(Screen.Today)
+    }
+
+    LaunchedEffect(shortcuts) {
+        shortcuts.collect { shortcut ->
+            when {
+                shortcut == Shortcut.Find -> app.quickFind = true
+                app.quickFind -> {}
+                else -> app.onShortcut?.invoke(shortcut)
+            }
+        }
     }
 
     val context = LocalContext.current
