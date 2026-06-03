@@ -55,6 +55,7 @@ import app.rydd.data.Snapshot
 import app.rydd.data.Task
 import app.rydd.data.TaskStatus
 import app.rydd.reminders.ReminderReceiver
+import app.rydd.settings.Logging
 import app.rydd.ui.theme.DarkColors
 import app.rydd.ui.theme.LightColors
 import kotlinx.coroutines.flow.filterNotNull
@@ -70,16 +71,27 @@ private val Accent = ColorProvider(day = LightColors.accent, night = DarkColors.
 private val Sun = ColorProvider(day = LightColors.today, night = DarkColors.today)
 private val Moon = ColorProvider(day = LightColors.evening, night = DarkColors.evening)
 private val Due = ColorProvider(day = LightColors.deadline, night = DarkColors.deadline)
+private val OnAccent = ColorProvider(day = LightColors.onAccent, night = DarkColors.onAccent)
 
 class TodayWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val store = (context.applicationContext as RyddApp).store
+        val app = context.applicationContext as RyddApp
+        val store = app.store
         store.snapshot.filterNotNull().first()
         provideContent {
             // Read inside the composition so a running widget session picks up changes by itself.
             val snapshot by store.snapshot.collectAsState()
             val today by store.today.collectAsState()
-            val sections = Lists.today(snapshot ?: Snapshot.Empty, today)
+            val prefs by app.settings.prefs.collectAsState()
+            // Same as the app: with daily logging, what was done today stays, ticked.
+            val s = (snapshot ?: Snapshot.Empty).let { s ->
+                if (prefs.logging != Logging.DAILY) {
+                    s
+                } else {
+                    s.copy(kept = s.tasks.filter { it.completedAt?.atZone(ZoneId.systemDefault())?.toLocalDate() == today }.mapTo(HashSet()) { it.id })
+                }
+            }
+            val sections = Lists.today(s, today)
             val day = sections.firstOrNull { it.header == null }?.tasks.orEmpty()
             val evening = sections.firstOrNull { it.header != null }?.tasks.orEmpty()
             Content(context, day, evening, today)
@@ -104,7 +116,7 @@ class TodayWidget : GlanceAppWidget() {
                     Spacer(GlanceModifier.width(8.dp))
                     Text(context.getString(R.string.list_today), style = TextStyle(color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold))
                     Spacer(GlanceModifier.width(8.dp))
-                    Text((day.size + evening.size).toString(), style = TextStyle(color = Faint, fontSize = 14.sp))
+                    Text((day + evening).count { it.isOpen }.toString(), style = TextStyle(color = Faint, fontSize = 14.sp))
                 }
                 Box(
                     GlanceModifier
@@ -146,16 +158,31 @@ class TodayWidget : GlanceAppWidget() {
     @Composable
     private fun TaskLine(context: Context, task: Task, today: LocalDate) {
         Row(GlanceModifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-            Image(
-                ImageProvider(R.drawable.ic_widget_box),
-                context.getString(R.string.notification_complete),
-                GlanceModifier.size(20.dp).clickable(actionRunCallback<CompleteTask>(actionParametersOf(TaskKey to task.id))),
-                colorFilter = ColorFilter.tint(Box),
-            )
+            if (task.isOpen) {
+                Image(
+                    ImageProvider(R.drawable.ic_widget_box),
+                    context.getString(R.string.notification_complete),
+                    GlanceModifier.size(20.dp).clickable(actionRunCallback<CompleteTask>(actionParametersOf(TaskKey to task.id))),
+                    colorFilter = ColorFilter.tint(Box),
+                )
+            } else {
+                Box(
+                    GlanceModifier.size(20.dp).clickable(actionRunCallback<ReopenTask>(actionParametersOf(TaskKey to task.id))),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Image(
+                        ImageProvider(R.drawable.ic_widget_box_filled),
+                        context.getString(R.string.action_reopen),
+                        GlanceModifier.size(20.dp),
+                        colorFilter = ColorFilter.tint(if (task.status == TaskStatus.COMPLETED) Accent else Faint),
+                    )
+                    Image(ImageProvider(R.drawable.ic_widget_check), null, GlanceModifier.size(14.dp), colorFilter = ColorFilter.tint(OnAccent))
+                }
+            }
             Spacer(GlanceModifier.width(10.dp))
             Text(
                 task.title.ifBlank { context.getString(R.string.task_untitled) },
-                style = TextStyle(color = Ink, fontSize = 14.sp),
+                style = TextStyle(color = if (task.isOpen) Ink else Faint, fontSize = 14.sp),
                 maxLines = 1,
                 modifier = GlanceModifier.defaultWeight().clickable(actionStartActivity(openTask(context, task.id))),
             )
@@ -178,6 +205,13 @@ class CompleteTask : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val id = parameters[TaskKey] ?: return
         (context.applicationContext as RyddApp).store.setStatus(listOf(id), TaskStatus.COMPLETED)
+    }
+}
+
+class ReopenTask : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        val id = parameters[TaskKey] ?: return
+        (context.applicationContext as RyddApp).store.setStatus(listOf(id), TaskStatus.OPEN)
     }
 }
 

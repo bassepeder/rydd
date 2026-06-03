@@ -39,7 +39,9 @@ class RyddApp : Application() {
         reminders.start()
         scope.launch { if (settings.firstLaunch()) store.welcome(this@RyddApp) }
         scope.launch {
-            combine(store.snapshot.filterNotNull(), store.today) { snapshot, today -> Lists.today(snapshot, today) }
+            combine(store.snapshot.filterNotNull(), store.today, settings.prefs) { snapshot, today, prefs ->
+                Lists.today(snapshot, today) to prefs.logging
+            }
                 .distinctUntilChanged()
                 .debounce(400)
                 .collect { refreshWidgets(this@RyddApp) }
