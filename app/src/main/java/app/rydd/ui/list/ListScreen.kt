@@ -243,6 +243,11 @@ fun ListScreen(
         }
     }
 
+    // Its to-do left the list some other way.
+    LaunchedEffect(visibleIds) {
+        if (snapshot != null && openId != null && openId !in visibleIds && screen != Screen.Trash) openId = null
+    }
+
     fun close() {
         val id = openId ?: return
         openId = null
