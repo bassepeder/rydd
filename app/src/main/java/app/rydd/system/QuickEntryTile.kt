@@ -1,5 +1,6 @@
 package app.rydd.system
 
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Intent
 import android.os.Build
@@ -12,8 +13,12 @@ class QuickEntryTile : TileService() {
         if (Build.VERSION.SDK_INT >= 34) {
             startActivityAndCollapse(PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE))
         } else {
-            @Suppress("DEPRECATION")
-            startActivityAndCollapse(intent)
+            startBeforeU(intent)
         }
     }
+
+    // The PendingIntent version only exists from Android 14, so older ones still need this.
+    @SuppressLint("StartActivityAndCollapseDeprecated")
+    @Suppress("DEPRECATION")
+    private fun startBeforeU(intent: Intent) = startActivityAndCollapse(intent)
 }

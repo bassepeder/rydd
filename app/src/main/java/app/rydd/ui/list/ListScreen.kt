@@ -55,9 +55,9 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
@@ -156,7 +156,7 @@ fun ListScreen(
         if (showsEvents) calendar.observe(today, if (screen == Screen.Today) 1 else 8) else MutableStateFlow(emptyList())
     }.collectAsStateWithLifecycle(emptyList())
     val eventsByDay = remember(events) { events.groupBy { it.day(ZoneId.systemDefault()) } }
-    val resources = LocalContext.current.resources
+    val resources = LocalResources.current
     var confirm by remember { mutableStateOf<ConfirmRequest?>(null) }
     val haptics = rememberHaptics()
     val project = (screen as? Screen.Project)?.let { s.projectsById[it.id] }

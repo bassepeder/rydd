@@ -41,6 +41,11 @@ android {
         compose = true
         buildConfig = true
     }
+
+    lint {
+        // I bump versions by hand.
+        disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", "OldTargetApi")
+    }
 }
 
 room {

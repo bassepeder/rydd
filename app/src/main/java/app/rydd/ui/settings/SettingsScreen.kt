@@ -3,7 +3,6 @@ package app.rydd.ui.settings
 import android.Manifest
 import android.app.AlarmManager
 import android.content.Intent
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
@@ -40,10 +39,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.getSystemService
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -78,7 +80,8 @@ import android.provider.Settings as SystemSettings
 fun SettingsScreen(settings: Settings, store: Store, calendar: CalendarEvents, onBack: () -> Unit) {
     val colors = Rydd.colors
     val context = LocalContext.current
-    val locale = context.resources.configuration.locales[0]
+    val resources = LocalResources.current
+    val locale = LocalConfiguration.current.locales[0]
     val prefs by settings.prefs.collectAsStateWithLifecycle()
     val alarms = remember { context.getSystemService<AlarmManager>()!! }
     var exact by remember { mutableStateOf(alarms.canScheduleExactAlarms()) }
@@ -99,7 +102,7 @@ fun SettingsScreen(settings: Settings, store: Store, calendar: CalendarEvents, o
                     context.contentResolver.openOutputStream(uri)!!.use { it.write(json.toByteArray()) }
                 }
             }.isSuccess
-            message = context.getString(if (ok) R.string.backup_exported else R.string.backup_failed)
+            message = resources.getString(if (ok) R.string.backup_exported else R.string.backup_failed)
         }
     }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -109,7 +112,7 @@ fun SettingsScreen(settings: Settings, store: Store, calendar: CalendarEvents, o
                 runCatching { context.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() } }.getOrNull()
             }
             val file = json?.let(store::parseBackup)
-            if (file == null) message = context.getString(R.string.backup_unreadable) else pending = file
+            if (file == null) message = resources.getString(R.string.backup_unreadable) else pending = file
         }
     }
 
@@ -182,7 +185,7 @@ fun SettingsScreen(settings: Settings, store: Store, calendar: CalendarEvents, o
                         .fillMaxWidth()
                         .clickable(enabled = !exact) {
                             context.startActivity(
-                                Intent(SystemSettings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}")),
+                                Intent(SystemSettings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, "package:${context.packageName}".toUri()),
                             )
                         }
                         .padding(horizontal = 20.dp, vertical = 12.dp),
@@ -232,7 +235,7 @@ fun SettingsScreen(settings: Settings, store: Store, calendar: CalendarEvents, o
                     pending = null
                     scope.launch {
                         store.restore(file)
-                        message = context.getString(R.string.backup_restored)
+                        message = resources.getString(R.string.backup_restored)
                     }
                 },
                 onCancel = { pending = null },

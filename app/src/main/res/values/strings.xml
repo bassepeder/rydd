@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Rydd</string>
+    <string name="app_name" translatable="false">Rydd</string>
 
     <string name="list_inbox">Inbox</string>
     <string name="list_today">Today</string>
