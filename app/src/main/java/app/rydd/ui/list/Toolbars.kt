@@ -34,7 +34,13 @@ import app.rydd.ui.theme.Rydd
 import app.rydd.ui.theme.ThemePreviews
 
 @Composable
-fun CardToolbar(onMove: () -> Unit, onDelete: () -> Unit, onDuplicate: () -> Unit, onRepeat: () -> Unit) {
+fun CardToolbar(
+    onMove: () -> Unit,
+    onDelete: () -> Unit,
+    onDuplicate: () -> Unit,
+    onRepeat: () -> Unit,
+    onConvert: (() -> Unit)?,
+) {
     var more by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)
     Row(
@@ -61,9 +67,10 @@ fun CardToolbar(onMove: () -> Unit, onDelete: () -> Unit, onDuplicate: () -> Uni
                 alignment = Alignment.BottomCenter,
                 offset = IntOffset(0, -150),
                 origin = TransformOrigin(0.5f, 1f),
-                items = listOf(
+                items = listOfNotNull(
                     MenuItem(stringResource(R.string.action_repeat), RyddIcons.Repeat, onClick = onRepeat),
                     MenuItem(stringResource(R.string.action_duplicate), RyddIcons.Duplicate, onClick = onDuplicate),
+                    onConvert?.let { MenuItem(stringResource(R.string.action_convert_project), RyddIcons.Project, onClick = it) },
                 ),
             )
         }
@@ -155,7 +162,13 @@ fun TrashToolbar(onRestore: () -> Unit, onDelete: () -> Unit) {
 private fun ToolbarsPreview() {
     PreviewSurface {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            CardToolbar(onMove = {}, onDelete = {}, onDuplicate = {}, onRepeat = {})
+            CardToolbar(
+                onMove = {},
+                onDelete = {},
+                onDuplicate = {},
+                onRepeat = {},
+                onConvert = null,
+            )
             SelectionToolbar(
                 count = 3,
                 onClear = {},

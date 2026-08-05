@@ -225,4 +225,5 @@
     <string name="move_no_area">Ikke noe område</string>
     <string name="a11y_expand">Vis prosjektene</string>
     <string name="a11y_collapse">Skjul prosjektene</string>
+    <string name="action_convert_project">Gjør om til prosjekt</string>
 </resources>

@@ -336,6 +336,39 @@ class Store(
         }
     }
 
+    suspend fun convertToProject(taskId: Long): Long? = writes.withLock {
+        db.withTransaction {
+            val task = tasks.get(taskId) ?: return@withTransaction null
+            val areaId = task.areaId ?: task.projectId?.let { projects.get(it)?.areaId }
+            val projectId = projects.insert(
+                Project(
+                    title = task.title,
+                    notes = task.notes,
+                    areaId = areaId,
+                    start = if (task.start == Start.SOMEDAY) Start.SOMEDAY else Start.ANYTIME,
+                    startDate = task.startDate,
+                    deadline = task.deadline,
+                    sortOrder = (projects.maxSortOrder() ?: 0.0) + 1,
+                ),
+            )
+            val now = Instant.now()
+            checklist.forTask(taskId).forEachIndexed { index, item ->
+                tasks.insert(
+                    Task(
+                        title = item.title,
+                        start = Start.ANYTIME,
+                        projectId = projectId,
+                        status = if (item.done) TaskStatus.COMPLETED else TaskStatus.OPEN,
+                        completedAt = if (item.done) now else null,
+                        sortOrder = index.toDouble(),
+                    ),
+                )
+            }
+            tasks.delete(taskId)
+            projectId
+        }
+    }
+
     suspend fun addProject(areaId: Long?): Long =
         projects.insert(Project(areaId = areaId, sortOrder = (projects.maxSortOrder() ?: 0.0) + 1))
 

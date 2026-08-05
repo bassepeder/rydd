@@ -805,6 +805,14 @@ fun ListScreen(
                         focus.clearFocus()
                         repeating = openId
                     },
+                    // No projects inside projects.
+                    onConvert = opened?.takeIf { it.projectId == null }?.let { task ->
+                        {
+                            openId = null
+                            focus.clearFocus()
+                            scope.launch { store.convertToProject(task.id)?.let { open(Screen.Project(it)) } }
+                        }
+                    },
                 )
             }
         }
