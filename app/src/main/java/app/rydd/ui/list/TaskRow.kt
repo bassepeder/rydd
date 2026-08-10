@@ -241,6 +241,7 @@ private fun TaskRowContent(
                         style = Rydd.type.body,
                         autoFocus = task.title.isEmpty(),
                         onDone = actions.close,
+                        wrap = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 } else {

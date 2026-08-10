@@ -44,6 +44,8 @@ fun InlineField(
     singleLine: Boolean = true,
     autoFocus: Boolean = false,
     onDone: () -> Unit = {},
+    // Wraps, but Enter still finishes it.
+    wrap: Boolean = false,
 ) {
     var field by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
     val focus = remember { FocusRequester() }
@@ -55,16 +57,21 @@ fun InlineField(
     BasicTextField(
         value = field,
         onValueChange = {
+            if (wrap && '\n' in it.text) {
+                focusManager.clearFocus()
+                onDone()
+                return@BasicTextField
+            }
             field = it
             if (it.text != value) onValueChange(it.text)
         },
         modifier = modifier.focusRequester(focus),
         textStyle = style.copy(color = color),
         cursorBrush = SolidColor(Rydd.colors.accent),
-        singleLine = singleLine,
+        singleLine = singleLine && !wrap,
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.Sentences,
-            imeAction = if (singleLine) ImeAction.Done else ImeAction.Default,
+            imeAction = if (singleLine || wrap) ImeAction.Done else ImeAction.Default,
         ),
         keyboardActions = KeyboardActions(onDone = {
             focusManager.clearFocus()

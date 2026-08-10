@@ -34,11 +34,11 @@ fun ProjectHeader(
     onComplete: () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.Top) {
             ProgressPie(
                 progress,
                 size = 26.dp,
-                modifier = Modifier.clickable(
+                modifier = Modifier.padding(top = 4.dp).clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     onClick = onComplete,
@@ -51,6 +51,7 @@ fun ProjectHeader(
                 placeholder = stringResource(R.string.project_untitled),
                 style = Rydd.type.largeTitle,
                 autoFocus = project.title.isEmpty(),
+                wrap = true,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -70,9 +71,9 @@ fun ProjectHeader(
 fun AreaHeader(area: Area, onTitle: (String) -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.Top,
     ) {
-        Icon(RyddIcons.Area, tint = Rydd.colors.inkSecondary, size = 28.dp)
+        Icon(RyddIcons.Area, tint = Rydd.colors.inkSecondary, size = 28.dp, modifier = Modifier.padding(top = 3.dp))
         Spacer(Modifier.width(10.dp))
         InlineField(
             value = area.title,
@@ -80,6 +81,7 @@ fun AreaHeader(area: Area, onTitle: (String) -> Unit) {
             placeholder = stringResource(R.string.area_untitled),
             style = Rydd.type.largeTitle,
             autoFocus = area.title.isEmpty(),
+            wrap = true,
             modifier = Modifier.weight(1f),
         )
     }
