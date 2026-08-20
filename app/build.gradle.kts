@@ -10,6 +10,19 @@ plugins {
     alias(libs.plugins.androidx.room)
 }
 
+fun buildSetting(name: String): String? =
+    providers.environmentVariable(name).orElse(providers.gradleProperty(name)).orNull
+
+val releaseKeystore = buildSetting("RYDD_KEYSTORE_FILE")
+val appVersion = buildSetting("RYDD_VERSION") ?: "0.9.0"
+
+// 1.2.3 becomes 10203, so a later version always has a higher versionCode.
+fun versionCodeOf(version: String): Int {
+    val parts = version.split(".").map { it.toInt() }
+    require(parts.size == 3 && parts.drop(1).all { it < 100 }) { "Version must be MAJOR.MINOR.PATCH, got $version" }
+    return parts[0] * 10_000 + parts[1] * 100 + parts[2]
+}
+
 android {
     namespace = "app.rydd"
     compileSdk = 36
@@ -18,8 +31,19 @@ android {
         applicationId = "app.rydd"
         minSdk = 31
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.4.0"
+        versionCode = versionCodeOf(appVersion)
+        versionName = appVersion
+    }
+
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = buildSetting("RYDD_KEYSTORE_PASSWORD")
+                keyAlias = buildSetting("RYDD_KEY_ALIAS")
+                keyPassword = buildSetting("RYDD_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
@@ -28,7 +52,8 @@ android {
         }
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
+            // Debug key without a keystore, fine for trying it out.
+            signingConfig = signingConfigs.getByName(if (releaseKeystore != null) "release" else "debug")
         }
     }
 
