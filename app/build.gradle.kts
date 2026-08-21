@@ -51,7 +51,9 @@ android {
             applicationIdSuffix = ".debug"
         }
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // Debug key without a keystore, fine for trying it out.
             signingConfig = signingConfigs.getByName(if (releaseKeystore != null) "release" else "debug")
         }
