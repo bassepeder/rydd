@@ -110,7 +110,7 @@ fun TaskRow(
     tags: List<Tag>,
     subtitle: String?,
     open: Boolean,
-    dimmed: Float,
+    dimmed: () -> Float,
     dashed: Boolean,
     today: LocalDate,
     showWhen: Boolean,
@@ -158,7 +158,7 @@ private fun TaskRowContent(
     tags: List<Tag>,
     subtitle: String?,
     open: Boolean,
-    dimmed: Float,
+    dimmed: () -> Float,
     dashed: Boolean,
     today: LocalDate,
     showWhen: Boolean,
@@ -175,7 +175,7 @@ private fun TaskRowContent(
             .fillMaxWidth()
             .padding(horizontal = (10 * progress).dp, vertical = (10 * progress).dp)
             .graphicsLayer {
-                alpha = 1f - 0.62f * dimmed
+                alpha = 1f - 0.62f * dimmed()
                 shadowElevation = 18.dp.toPx() * progress
                 shape = RoundedCornerShape((14 * progress).dp)
                 ambientShadowColor = colors.scrim
@@ -562,7 +562,7 @@ private fun TaskRowPreview() {
                 tags = emptyList(),
                 subtitle = null,
                 open = false,
-                dimmed = 0f,
+                dimmed = { 0f },
                 dashed = false,
                 today = LocalDate.now(),
                 showWhen = false,
@@ -577,7 +577,7 @@ private fun TaskRowPreview() {
                 tags = emptyList(),
                 subtitle = null,
                 open = false,
-                dimmed = 0f,
+                dimmed = { 0f },
                 dashed = false,
                 today = LocalDate.now(),
                 showWhen = false,
@@ -592,7 +592,7 @@ private fun TaskRowPreview() {
                 tags = emptyList(),
                 subtitle = null,
                 open = false,
-                dimmed = 0f,
+                dimmed = { 0f },
                 dashed = false,
                 today = LocalDate.now(),
                 showWhen = false,
@@ -635,7 +635,7 @@ private fun OpenTaskPreview() {
             tags = emptyList(),
             subtitle = null,
             open = true,
-            dimmed = 0f,
+            dimmed = { 0f },
             dashed = false,
             today = LocalDate.now(),
             showWhen = false,

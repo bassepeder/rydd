@@ -43,7 +43,7 @@ fun TopBar(
     collapsed: Boolean,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    background: Color = Rydd.colors.canvas,
+    background: (() -> Color)? = null,
     actions: @Composable BoxScope.() -> Unit = {},
 ) {
     val colors = Rydd.colors
@@ -52,7 +52,7 @@ fun TopBar(
         modifier
             .fillMaxWidth()
             .drawBehind {
-                drawRect(background)
+                drawRect(background?.invoke() ?: colors.canvas)
                 if (progress > 0f) {
                     drawLine(
                         colors.separator.copy(alpha = progress),

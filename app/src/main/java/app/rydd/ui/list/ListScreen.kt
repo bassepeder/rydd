@@ -110,6 +110,8 @@ import java.time.ZoneId
 
 private data class Picker(val ids: List<Long>, val mode: PickerMode)
 
+private val NoDim: () -> Float = { 0f }
+
 private class ConfirmRequest(val message: String, val action: String, val run: () -> Unit)
 
 private const val LingerMillis = 1600L
@@ -168,18 +170,20 @@ fun ListScreen(
         LaunchedEffect(Unit) { onBack() }
     }
 
-    val rawSections = when (screen) {
-        Screen.Inbox -> Lists.inbox(s)
-        Screen.Today -> Lists.today(s, today)
-        Screen.Upcoming -> Lists.upcoming(s, today)
-        Screen.Anytime -> Lists.anytime(s, today)
-        Screen.Someday -> Lists.someday(s)
-        Screen.Logbook -> Lists.logbook(s, logged, today, ZoneId.systemDefault())
-        Screen.Trash -> Lists.trash(s, trashedTasks, trashedProjects)
-        is Screen.Project -> Lists.project(s, screen.id, today, projectLogged, showLater, showLogged)
-        is Screen.Area -> Lists.area(s, screen.id, today, showLater)
-        is Screen.Tag -> Lists.tag(s, screen.id)
-        Screen.Home, Screen.Settings -> emptyList()
+    val rawSections = remember(s, screen, today, logged, trashedTasks, trashedProjects, projectLogged, showLater, showLogged) {
+        when (screen) {
+            Screen.Inbox -> Lists.inbox(s)
+            Screen.Today -> Lists.today(s, today)
+            Screen.Upcoming -> Lists.upcoming(s, today)
+            Screen.Anytime -> Lists.anytime(s, today)
+            Screen.Someday -> Lists.someday(s)
+            Screen.Logbook -> Lists.logbook(s, logged, today, ZoneId.systemDefault())
+            Screen.Trash -> Lists.trash(s, trashedTasks, trashedProjects)
+            is Screen.Project -> Lists.project(s, screen.id, today, projectLogged, showLater, showLogged)
+            is Screen.Area -> Lists.area(s, screen.id, today, showLater)
+            is Screen.Tag -> Lists.tag(s, screen.id)
+            Screen.Home, Screen.Settings -> emptyList()
+        }
     }
     var tagFilter by rememberSaveable { mutableStateOf(emptySet<Long>()) }
     val tagsHere = remember(rawSections, s.taskTags) {
@@ -217,7 +221,9 @@ fun ListScreen(
         ?: ""
 
     var openId by rememberSaveable { mutableStateOf<Long?>(null) }
-    val dim by animateFloatAsState(if (openId != null) 1f else 0f, tween(260))
+    // only read in draw and layer lambdas, keeps the list from recomposing
+    val dimState = animateFloatAsState(if (openId != null) 1f else 0f, tween(260))
+    val dim: () -> Float = dimState::value
     // No placement animation while the card moves, or the rows below lag behind and slide over it.
     var cardMoving by remember { mutableStateOf(false) }
     LaunchedEffect(openId) {
@@ -295,7 +301,8 @@ fun ListScreen(
     reorder.onMoved = { haptics.tick() }
     LaunchedEffect(snapshot) { reorder.settle() }
     val plusDrop = remember(listState) { PlusDropState(listState) }
-    val baseRows = reorder.rows ?: rowsOf(sections)
+    val sectionRows = remember(sections) { rowsOf(sections) }
+    val baseRows = reorder.rows ?: sectionRows
     val rows = plusDrop.gap?.let { index ->
         val section = sectionFor(baseRows, index, sections.firstOrNull()) ?: return@let null
         baseRows.toMutableList().apply { add(index.coerceIn(0, size), ListRow.Gap(section)) }
@@ -523,7 +530,7 @@ fun ListScreen(
     Box(
         Modifier
             .fillMaxSize()
-            .drawBehind { drawRect(lerp(colors.canvas, colors.sunken, dim)) }
+            .drawBehind { drawRect(lerp(colors.canvas, colors.sunken, dim())) }
             .imePadding(),
     ) {
         val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + TopBarHeight
@@ -550,7 +557,7 @@ fun ListScreen(
             contentPadding = PaddingValues(top = top, bottom = 140.dp),
         ) {
             item(key = "header") {
-                Box(Modifier.graphicsLayer { alpha = 1f - 0.62f * dim }.clickable(enabled = openId != null, indication = null, interactionSource = null) { close() }) {
+                Box(Modifier.graphicsLayer { alpha = 1f - 0.62f * dim() }.clickable(enabled = openId != null, indication = null, interactionSource = null) { close() }) {
                 when {
                     project != null -> ProjectHeader(
                         project = project,
@@ -566,7 +573,7 @@ fun ListScreen(
             }
             if (screen == Screen.Today && events.isNotEmpty()) {
                 item(key = "events") {
-                    Column(Modifier.animateItem().graphicsLayer { alpha = 1f - 0.62f * dim }.padding(start = 20.dp, end = 20.dp, bottom = 6.dp)) {
+                    Column(Modifier.animateItem().graphicsLayer { alpha = 1f - 0.62f * dim() }.padding(start = 20.dp, end = 20.dp, bottom = 6.dp)) {
                         EventLines(events, onOpen = calendar::open)
                         Spacer(Modifier.padding(top = 6.dp).fillMaxWidth().height(1.dp).background(colors.separator))
                     }
@@ -581,7 +588,7 @@ fun ListScreen(
                             haptics.tick()
                             tagFilter = if (tag.id in tagFilter) tagFilter - tag.id else tagFilter + tag.id
                         },
-                        modifier = Modifier.animateItem().graphicsLayer { alpha = 1f - 0.62f * dim },
+                        modifier = Modifier.animateItem().graphicsLayer { alpha = 1f - 0.62f * dim() },
                     )
                 }
             }
@@ -618,14 +625,14 @@ fun ListScreen(
                                 store.renameHeading(heading.id, title)
                             },
                             onDelete = { store.deleteHeading(heading.id) },
-                            modifier = rowModifier.graphicsLayer { alpha = 1f - 0.62f * dim },
+                            modifier = rowModifier.graphicsLayer { alpha = 1f - 0.62f * dim() },
                         )
                     } else SectionHeaderRow(
                         header = row.section.header!!,
                         today = today,
                         events = (row.section.header as? SectionHeader.Day)?.let { eventsByDay[it.date] }.orEmpty(),
                         onOpenEvent = calendar::open,
-                        modifier = rowModifier.graphicsLayer { alpha = 1f - 0.62f * dim },
+                        modifier = rowModifier.graphicsLayer { alpha = 1f - 0.62f * dim() },
                         onClick = when (val header = row.section.header) {
                             is SectionHeader.ProjectGroup -> ({ if (openId != null) close() else open(Screen.Project(header.project.id)) })
                             is SectionHeader.AreaGroup -> ({ if (openId != null) close() else open(Screen.Area(header.area.id)) })
@@ -641,7 +648,7 @@ fun ListScreen(
                             tags = s.tagsOf(entry.task),
                             subtitle = entry.subtitle,
                             open = openId == entry.task.id,
-                            dimmed = if (openId == entry.task.id) 0f else dim,
+                            dimmed = if (openId == entry.task.id) NoDim else dim,
                             dashed = spec.dashed,
                             today = today,
                             showWhen = spec.showWhen || row.section.showDates,
@@ -652,7 +659,7 @@ fun ListScreen(
                             actions = actions,
                             modifier = rowModifier,
                         )
-                        is Entry.RepeatEntry -> RepeatRow(entry.task, rowModifier.graphicsLayer { alpha = 1f - 0.62f * dim })
+                        is Entry.RepeatEntry -> RepeatRow(entry.task, rowModifier.graphicsLayer { alpha = 1f - 0.62f * dim() })
                         is Entry.ProjectEntry -> ProjectRow(
                             project = entry.project,
                             progress = entry.progress,
@@ -663,7 +670,7 @@ fun ListScreen(
                                     else -> open(Screen.Project(entry.project.id))
                                 }
                             },
-                            modifier = rowModifier.graphicsLayer { alpha = 1f - 0.62f * dim },
+                            modifier = rowModifier.graphicsLayer { alpha = 1f - 0.62f * dim() },
                         )
                     }
                 }
@@ -683,7 +690,7 @@ fun ListScreen(
             }
         }
         PullIndicator(pull, Modifier.align(Alignment.TopCenter).padding(top = top))
-        TopBar(title, collapsed, onBack = onBack, background = lerp(colors.canvas, colors.sunken, dim)) {
+        TopBar(title, collapsed, onBack = onBack, background = { lerp(colors.canvas, colors.sunken, dim()) }) {
             val items = when {
                 project != null -> listOf(
                     MenuItem(stringResource(R.string.action_new_heading), RyddIcons.Heading) {
