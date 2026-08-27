@@ -26,6 +26,7 @@ data class Prefs(
     // null until Today has been opened once
     val seenToday: Set<Long>? = null,
     val showCalendar: Boolean = false,
+    val black: Boolean = false,
 )
 
 private val Context.dataStore by preferencesDataStore("settings")
@@ -37,6 +38,7 @@ class Settings(private val context: Context, private val scope: CoroutineScope) 
     private val seenTodayKey = stringSetPreferencesKey("seen_today")
     private val calendarKey = booleanPreferencesKey("show_calendar")
     private val welcomedKey = booleanPreferencesKey("welcomed")
+    private val blackKey = booleanPreferencesKey("black")
 
     // true only the first time on a fresh install
     suspend fun firstLaunch(): Boolean {
@@ -56,6 +58,7 @@ class Settings(private val context: Context, private val scope: CoroutineScope) 
                 logging = stored[loggingKey]?.let { runCatching { Logging.valueOf(it) }.getOrNull() } ?: Logging.IMMEDIATELY,
                 seenToday = stored[seenTodayKey]?.mapNotNull { it.toLongOrNull() }?.toSet(),
                 showCalendar = stored[calendarKey] ?: false,
+                black = stored[blackKey] ?: false,
             )
         }
         .stateIn(scope, SharingStarted.Eagerly, Prefs())
@@ -65,6 +68,8 @@ class Settings(private val context: Context, private val scope: CoroutineScope) 
     fun setWeekStart(value: DayOfWeek?) = put { if (value == null) it.remove(weekStartKey) else it[weekStartKey] = value.name }
 
     fun setLogging(value: Logging) = put { it[loggingKey] = value.name }
+
+    fun setBlack(value: Boolean) = put { it[blackKey] = value }
 
     fun setShowCalendar(value: Boolean) = put { it[calendarKey] = value }
 

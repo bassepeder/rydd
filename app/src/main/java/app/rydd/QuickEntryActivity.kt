@@ -49,7 +49,7 @@ class QuickEntryActivity : ComponentActivity() {
                 Appearance.LIGHT -> false
                 Appearance.DARK -> true
             }
-            RyddTheme(dark = dark, weekStart = prefs.weekStart) {
+            RyddTheme(dark = dark, black = prefs.black, weekStart = prefs.weekStart) {
                 val shown = remember { MutableTransitionState(false).apply { targetState = true } }
                 Box(
                     Modifier

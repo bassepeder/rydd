@@ -228,4 +228,6 @@
     <string name="a11y_expand">Show projects</string>
     <string name="a11y_collapse">Hide projects</string>
     <string name="action_convert_project">Convert to Project</string>
+    <string name="settings_black">Black in dark mode</string>
+    <string name="settings_black_hint">Saves a little battery on OLED screens.</string>
 </resources>

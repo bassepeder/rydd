@@ -36,7 +36,7 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
                 onDispose {}
             }
-            RyddTheme(dark = dark, weekStart = prefs.weekStart) {
+            RyddTheme(dark = dark, black = prefs.black, weekStart = prefs.weekStart) {
                 RyddRoot(app.store, app.settings, app.calendar, app.openTask, app.openToday, app.shortcuts)
             }
         }

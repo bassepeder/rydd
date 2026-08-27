@@ -138,6 +138,14 @@ fun SettingsScreen(settings: Settings, store: Store, calendar: CalendarEvents, o
                 )
             }
 
+            item {
+                SwitchRow(
+                    stringResource(R.string.settings_black),
+                    stringResource(R.string.settings_black_hint),
+                    checked = prefs.black,
+                ) { settings.setBlack(it) }
+            }
+
             item { Section(stringResource(R.string.settings_week_start)) }
             item {
                 val choices = listOf(null, DayOfWeek.MONDAY, DayOfWeek.SUNDAY)

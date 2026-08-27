@@ -81,3 +81,12 @@ val DarkColors = RyddColors(
     deadline = Color(0xFFF2605D),
     tag = Color(0xFF9B9DA6),
 )
+
+// Cards a bit lighter than the black so they don't disappear.
+val BlackColors = DarkColors.copy(
+    canvas = Color(0xFF000000),
+    surface = Color(0xFF151517),
+    sunken = Color(0xFF000000),
+    separator = Color(0xFF222326),
+    pressed = Color(0x1AFFFFFF),
+)

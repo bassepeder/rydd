@@ -226,4 +226,6 @@
     <string name="a11y_expand">Vis prosjektene</string>
     <string name="a11y_collapse">Skjul prosjektene</string>
     <string name="action_convert_project">Gjør om til prosjekt</string>
+    <string name="settings_black">Svart i mørk modus</string>
+    <string name="settings_black_hint">Sparer litt batteri på OLED-skjermer.</string>
 </resources>

@@ -41,10 +41,15 @@ object Rydd {
 @Composable
 fun RyddTheme(
     dark: Boolean = isSystemInDarkTheme(),
+    black: Boolean = false,
     weekStart: DayOfWeek? = null,
     content: @Composable () -> Unit,
 ) {
-    val colors = if (dark) DarkColors else LightColors
+    val colors = when {
+        !dark -> LightColors
+        black -> BlackColors
+        else -> DarkColors
+    }
     CompositionLocalProvider(
         LocalRyddColors provides colors,
         LocalRyddType provides RyddType(),
