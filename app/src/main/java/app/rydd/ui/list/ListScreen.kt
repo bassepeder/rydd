@@ -182,6 +182,8 @@ fun ListScreen(
             is Screen.Project -> Lists.project(s, screen.id, today, projectLogged, showLater, showLogged)
             is Screen.Area -> Lists.area(s, screen.id, today, showLater)
             is Screen.Tag -> Lists.tag(s, screen.id)
+            Screen.Deadlines -> Lists.deadlines(s)
+            Screen.Repeating -> Lists.repeating(s)
             Screen.Home, Screen.Settings -> emptyList()
         }
     }

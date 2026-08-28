@@ -145,6 +145,12 @@ object Lists {
         ListSection("projects", null, projects.map { Entry.ProjectEntry(it, 0f) }),
     )
 
+    fun deadlines(s: Snapshot): List<ListSection> =
+        listOf(ListSection("all", null, s.withParent(s.open().filter { it.deadline != null }.sortedBy { it.deadline })))
+
+    fun repeating(s: Snapshot): List<ListSection> =
+        listOf(ListSection("all", null, s.withParent(s.open().filter { it.repeat != null }.sortedBy { it.startDate }), showDates = true))
+
     fun tag(s: Snapshot, tagId: Long): List<ListSection> =
         grouped(s, Search.tagged(s, tagId), s.projects.filter { it.isOpen })
 

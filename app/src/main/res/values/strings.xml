@@ -230,4 +230,8 @@
     <string name="action_convert_project">Convert to Project</string>
     <string name="settings_black">Black in dark mode</string>
     <string name="settings_black_hint">Saves a little battery on OLED screens.</string>
+    <string name="list_deadlines">Deadlines</string>
+    <string name="list_repeating">Repeating</string>
+    <string name="empty_deadlines">Nothing has a deadline.</string>
+    <string name="empty_repeating">Nothing repeats.</string>
 </resources>

@@ -74,6 +74,8 @@ private val builtIns = listOf(
     BuiltIn(Screen.Someday, R.string.list_someday, RyddIcons.Someday) { Rydd.colors.someday },
     BuiltIn(Screen.Logbook, R.string.list_logbook, RyddIcons.Logbook) { Rydd.colors.logbook },
     BuiltIn(Screen.Trash, R.string.list_trash, RyddIcons.Trash) { Rydd.colors.trash },
+    BuiltIn(Screen.Deadlines, R.string.list_deadlines, RyddIcons.DeadlineFilled) { Rydd.colors.deadline },
+    BuiltIn(Screen.Repeating, R.string.list_repeating, RyddIcons.Repeat) { Rydd.colors.inkSecondary },
 )
 
 @Composable

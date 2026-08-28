@@ -59,5 +59,7 @@ fun specFor(screen: Screen): ListSpec = when (screen) {
         null, RyddIcons.Tag, { Rydd.colors.tag }, R.string.empty_tag,
         { Task(start = Start.ANYTIME) },
     )
+    Screen.Deadlines -> ListSpec(R.string.list_deadlines, RyddIcons.DeadlineFilled, { Rydd.colors.deadline }, R.string.empty_deadlines)
+    Screen.Repeating -> ListSpec(R.string.list_repeating, RyddIcons.Repeat, { Rydd.colors.inkSecondary }, R.string.empty_repeating)
     Screen.Home, Screen.Settings -> error("$screen isn't a list")
 }
