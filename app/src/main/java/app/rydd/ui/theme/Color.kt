@@ -86,7 +86,7 @@ val DarkColors = RyddColors(
 val BlackColors = DarkColors.copy(
     canvas = Color(0xFF000000),
     surface = Color(0xFF151517),
-    sunken = Color(0xFF000000),
+    sunken = Color(0xFF111113),
     separator = Color(0xFF222326),
     pressed = Color(0x1AFFFFFF),
 )
