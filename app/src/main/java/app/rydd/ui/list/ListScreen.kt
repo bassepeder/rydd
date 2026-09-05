@@ -72,6 +72,7 @@ import app.rydd.data.Destination
 import app.rydd.data.Entry
 import app.rydd.data.ListSection
 import app.rydd.data.Lists
+import app.rydd.data.Project
 import app.rydd.data.SectionHeader
 import app.rydd.data.Snapshot
 import app.rydd.data.Start
@@ -441,6 +442,19 @@ fun ListScreen(
         override fun cancel() = plusDrop.reset()
     }
 
+    // Let the circle fill before leaving.
+    var finishing by remember { mutableStateOf(false) }
+    fun finishProject(project: Project) {
+        if (finishing) return
+        finishing = true
+        haptics.confirm()
+        scope.launch {
+            delay(650)
+            val at = store.completeProject(project.id)
+            app.offerUndo(resources.getString(R.string.undo_project_completed)) { store.reopenProject(project.id, at) }
+        }
+    }
+
     fun trash(ids: List<Long>) {
         store.trash(ids)
         app.offerUndo(resources.getQuantityString(R.plurals.undo_trashed, ids.size, ids.size)) { store.restore(ids) }
@@ -566,7 +580,8 @@ fun ListScreen(
                         progress = s.progress[project.id]?.fraction ?: 0f,
                         onTitle = { t -> store.editProject(project.id) { it.copy(title = t) } },
                         onNotes = { n -> store.editProject(project.id) { it.copy(notes = n) } },
-                        onComplete = { store.completeProject(project.id) },
+                        onComplete = { finishProject(project) },
+                        finishing = finishing
                     )
                     area != null -> AreaHeader(area, onTitle = { t -> store.editArea(area.id) { it.copy(title = t) } })
                     else -> ListHeader(title, spec.icon, spec.tint())
@@ -711,9 +726,7 @@ fun ListScreen(
                             store.editProject(project.id) { it.copy(start = Start.SOMEDAY, startDate = null) }
                         }
                     },
-                    MenuItem(stringResource(R.string.action_complete_project), RyddIcons.Logbook) {
-                        store.completeProject(project.id)
-                    },
+                    MenuItem(stringResource(R.string.action_complete_project), RyddIcons.Logbook) { finishProject(project) },
                     MenuItem(stringResource(R.string.action_delete_project), RyddIcons.Trash, destructive = true) {
                         store.trashProject(project.id)
                         app.offerUndo(resources.getString(R.string.undo_project_trashed)) { store.restoreProject(project.id) }

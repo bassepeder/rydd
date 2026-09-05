@@ -379,13 +379,25 @@ class Store(
         }
     }
 
-    fun completeProject(id: Long) {
+    // Undo finds the to-dos by this timestamp.
+    fun completeProject(id: Long): Instant {
+        val now = Instant.now()
         write {
-            val now = Instant.now()
             db.withTransaction {
                 val project = projects.get(id) ?: return@withTransaction
                 tasks.completeAllIn(id, now)
                 projects.update(project.copy(status = TaskStatus.COMPLETED, completedAt = now))
+            }
+        }
+        return now
+    }
+
+    fun reopenProject(id: Long, completedAt: Instant) {
+        write {
+            db.withTransaction {
+                val project = projects.get(id) ?: return@withTransaction
+                tasks.reopenAllIn(id, completedAt)
+                projects.update(project.copy(status = TaskStatus.OPEN, completedAt = null))
             }
         }
     }

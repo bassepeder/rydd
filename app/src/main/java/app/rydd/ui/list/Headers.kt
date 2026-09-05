@@ -32,11 +32,12 @@ fun ProjectHeader(
     onTitle: (String) -> Unit,
     onNotes: (String) -> Unit,
     onComplete: () -> Unit,
+    finishing: Boolean = false,
 ) {
     Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 10.dp)) {
         Row(verticalAlignment = Alignment.Top) {
             ProgressPie(
-                progress,
+                if (finishing) 1f else progress,
                 size = 26.dp,
                 modifier = Modifier.padding(top = 4.dp).clickable(
                     interactionSource = remember { MutableInteractionSource() },

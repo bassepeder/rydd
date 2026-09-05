@@ -232,4 +232,5 @@
     <string name="list_repeating">Gjentakende</string>
     <string name="empty_deadlines">Ingenting har en frist.</string>
     <string name="empty_repeating">Ingenting gjentas.</string>
+    <string name="undo_project_completed">Prosjektet er fullført</string>
 </resources>

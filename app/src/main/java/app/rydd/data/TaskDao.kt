@@ -91,6 +91,9 @@ interface TaskDao {
     @Query("UPDATE tasks SET status = 'COMPLETED', completedAt = :at WHERE projectId = :projectId AND status = 'OPEN'")
     suspend fun completeAllIn(projectId: Long, at: Instant)
 
+    @Query("UPDATE tasks SET status = 'OPEN', completedAt = NULL WHERE projectId = :projectId AND completedAt = :at")
+    suspend fun reopenAllIn(projectId: Long, at: Instant)
+
     @Query("UPDATE tasks SET trashedAt = :at, areaId = NULL WHERE areaId = :areaId AND trashedAt IS NULL")
     suspend fun trashAllInArea(areaId: Long, at: Instant)
 }
