@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,6 +30,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -112,6 +114,9 @@ import java.time.ZoneId
 private data class Picker(val ids: List<Long>, val mode: PickerMode)
 
 private val NoDim: () -> Float = { 0f }
+
+// Full-width rows on a tablet are hard to read.
+val MaxListWidth = 680.dp
 
 private class ConfirmRequest(val message: String, val action: String, val run: () -> Unit)
 
@@ -553,7 +558,10 @@ fun ListScreen(
         LazyColumn(
             state = listState,
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxHeight()
+                .widthIn(max = MaxListWidth)
+                .fillMaxWidth()
+                .align(Alignment.TopCenter)
                 .nestedScroll(pull)
                 .graphicsLayer { translationY = pull.pull }
                 .onGloballyPositioned {

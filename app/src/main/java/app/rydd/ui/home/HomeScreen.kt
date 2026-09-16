@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -65,6 +67,7 @@ import app.rydd.ui.components.PullIndicator
 import app.rydd.ui.components.RyddIcons
 import app.rydd.ui.components.Text
 import app.rydd.ui.components.rememberPullToSearch
+import app.rydd.ui.list.MaxListWidth
 import app.rydd.ui.nav.Screen
 import app.rydd.ui.theme.PreviewSurface
 import app.rydd.ui.theme.Rydd
@@ -103,7 +106,13 @@ fun HomeScreen(store: Store, app: AppState, open: (Screen) -> Unit) {
         val pull = rememberPullToSearch { app.quickFind = true }
         PullIndicator(pull, Modifier.align(Alignment.TopCenter).padding(top = top + 8.dp))
         LazyColumn(
-            modifier = Modifier.nestedScroll(pull).graphicsLayer { translationY = pull.pull },
+            modifier = Modifier
+                .fillMaxHeight()
+                .widthIn(max = MaxListWidth)
+                .fillMaxWidth()
+                .align(Alignment.TopCenter)
+                .nestedScroll(pull)
+                .graphicsLayer { translationY = pull.pull },
             contentPadding = PaddingValues(top = top + 12.dp, bottom = 140.dp),
         ) {
             item {

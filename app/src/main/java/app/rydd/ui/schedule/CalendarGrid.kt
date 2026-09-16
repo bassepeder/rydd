@@ -56,7 +56,9 @@ fun CalendarGrid(
                 )
             }
         }
-        LazyColumn(Modifier.fillMaxWidth().height(CellHeight * 5)) {
+        // fewer weeks in landscape
+        val rows = if (LocalConfiguration.current.screenHeightDp < 600) 3 else 5
+        LazyColumn(Modifier.fillMaxWidth().height(CellHeight * rows)) {
             items((0 until WEEKS).toList(), key = { it }) { week ->
                 Row(Modifier.fillMaxWidth().height(CellHeight)) {
                     for (i in 0 until 7) {

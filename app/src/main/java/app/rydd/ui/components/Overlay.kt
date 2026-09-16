@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -51,7 +53,8 @@ fun Overlay(visible: Boolean, onDismiss: () -> Unit, content: @Composable () -> 
             enter = fadeIn(tween(140)) + scaleIn(spring(dampingRatio = 0.78f, stiffness = 700f), initialScale = 0.9f),
             exit = fadeOut(tween(120)) + scaleOut(tween(140), targetScale = 0.94f),
         ) {
-            content()
+            // In landscape a picker can be taller than the screen.
+            Box(Modifier.verticalScroll(rememberScrollState())) { content() }
         }
     }
 }
