@@ -37,6 +37,9 @@ interface TagDao {
     @Query("SELECT * FROM task_tags")
     fun observeTaskTags(): Flow<List<TaskTag>>
 
+    @Query("SELECT * FROM tags WHERE id = :id")
+    suspend fun byId(id: Long): Tag?
+
     @Query("SELECT * FROM tags WHERE title = :title COLLATE NOCASE")
     suspend fun byTitle(title: String): Tag?
 

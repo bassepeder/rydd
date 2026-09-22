@@ -255,6 +255,19 @@ class Store(
         return tagDao.insert(Tag(title = title.trim(), sortOrder = (tagDao.maxSortOrder() ?: 0.0) + 1))
     }
 
+    fun renameTag(id: Long, title: String) {
+        write {
+            val tag = tagDao.byId(id) ?: return@write
+            // Names are unique, renaming onto an existing tag does nothing.
+            if (title.isBlank() || tagDao.byTitle(title.trim())?.let { it.id != id } == true) return@write
+            tagDao.update(tag.copy(title = title.trim()))
+        }
+    }
+
+    fun deleteTag(id: Long) {
+        write { tagDao.delete(id) }
+    }
+
     fun setTagged(taskIds: List<Long>, tagId: Long, tagged: Boolean) {
         write {
             if (tagged) tagDao.tag(taskIds.map { TaskTag(it, tagId) }) else tagDao.untag(taskIds, tagId)

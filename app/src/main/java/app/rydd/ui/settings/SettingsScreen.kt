@@ -23,7 +23,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -33,6 +35,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -41,6 +44,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -54,10 +58,13 @@ import app.rydd.R
 import app.rydd.calendar.CalendarEvents
 import app.rydd.data.BackupFile
 import app.rydd.data.Store
+import app.rydd.data.Tag
 import app.rydd.settings.Appearance
 import app.rydd.settings.Logging
 import app.rydd.settings.Settings
 import app.rydd.ui.components.Confirm
+import app.rydd.ui.components.Icon
+import app.rydd.ui.components.InlineField
 import app.rydd.ui.components.Overlay
 import app.rydd.ui.components.RyddIcons
 import app.rydd.ui.components.Segmented
@@ -83,6 +90,10 @@ fun SettingsScreen(settings: Settings, store: Store, calendar: CalendarEvents, o
     val resources = LocalResources.current
     val locale = LocalConfiguration.current.locales[0]
     val prefs by settings.prefs.collectAsStateWithLifecycle()
+    val snapshot by store.snapshot.collectAsStateWithLifecycle()
+    val tags = snapshot?.tags.orEmpty()
+    var deletingTag by remember { mutableStateOf<Tag?>(null) }
+    val focus = LocalFocusManager.current
     val alarms = remember { context.getSystemService<AlarmManager>()!! }
     var exact by remember { mutableStateOf(alarms.canScheduleExactAlarms()) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { exact = alarms.canScheduleExactAlarms() }
@@ -186,6 +197,37 @@ fun SettingsScreen(settings: Settings, store: Store, calendar: CalendarEvents, o
                 }
             }
 
+            if (tags.isNotEmpty()) {
+                item { Section(stringResource(R.string.tags_title)) }
+                items(tags, key = { "tag${it.id}" }) { tag ->
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 20.dp, end = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(RyddIcons.Tag, tint = colors.inkSecondary, size = 18.dp)
+                        InlineField(
+                            value = tag.title,
+                            onValueChange = { store.renameTag(tag.id, it) },
+                            placeholder = tag.title,
+                            style = Rydd.type.body,
+                            modifier = Modifier.weight(1f).padding(start = 14.dp),
+                        )
+                        Box(
+                            Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .clickable(onClickLabel = stringResource(R.string.action_delete)) {
+                                    focus.clearFocus()
+                                    deletingTag = tag
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(RyddIcons.Trash, tint = colors.inkTertiary, size = 18.dp)
+                        }
+                    }
+                }
+            }
+
             item { Section(stringResource(R.string.settings_reminders)) }
             item {
                 Column(
@@ -232,6 +274,20 @@ fun SettingsScreen(settings: Settings, store: Store, calendar: CalendarEvents, o
             }
         }
         TopBar(stringResource(R.string.settings_title), collapsed = collapsed, onBack = onBack)
+
+        Overlay(visible = deletingTag != null, onDismiss = { deletingTag = null }) {
+            val tag = deletingTag ?: return@Overlay
+            Confirm(
+                message = stringResource(R.string.confirm_delete_tag, tag.title),
+                confirm = stringResource(R.string.action_delete),
+                cancel = stringResource(R.string.action_cancel),
+                onConfirm = {
+                    deletingTag = null
+                    store.deleteTag(tag.id)
+                },
+                onCancel = { deletingTag = null },
+            )
+        }
 
         Overlay(visible = pending != null, onDismiss = { pending = null }) {
             val file = pending ?: return@Overlay
