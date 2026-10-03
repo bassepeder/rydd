@@ -533,6 +533,9 @@ fun ListScreen(
             },
             select = { task -> toggleSelected(task.id) },
             addItem = { task, after, created -> scope.launch { created(store.addChecklistItem(task.id, after)) } },
+            pasteItems = { task, after, titles, created ->
+                scope.launch { store.addChecklistItems(task.id, after, titles)?.let(created) }
+            },
             editItem = { item, change -> store.editChecklistItem(item.id, change) },
             deleteItem = { item -> store.deleteChecklistItem(item.id) },
             pickTags = { task ->

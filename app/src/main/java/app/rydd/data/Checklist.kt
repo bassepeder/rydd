@@ -53,3 +53,13 @@ interface ChecklistDao {
     @Query("DELETE FROM checklist_items WHERE id = :id")
     suspend fun delete(id: Long)
 }
+
+private val Bullet = Regex("""^([-*•–]|\[[ xX]?]|\d+[.)])\s+""")
+
+// Strips bullets and numbering from pasted lines.
+fun checklistLines(text: String): List<String> {
+    val lines = text.lines()
+    if (lines.size == 1) return lines
+    val cleaned = lines.map { it.trim().replaceFirst(Bullet, "") }
+    return listOf(cleaned.first()) + cleaned.drop(1).filter { it.isNotEmpty() }
+}

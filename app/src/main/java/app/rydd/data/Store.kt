@@ -239,6 +239,22 @@ class Store(
         return checklist.insert(ChecklistItem(taskId = taskId, sortOrder = order))
     }
 
+    suspend fun addChecklistItems(taskId: Long, after: Long, titles: List<String>): Long? {
+        val items = checklist.forTask(taskId)
+        val index = items.indexOfFirst { it.id == after }
+        if (index < 0) return null
+        val start = items[index].sortOrder
+        val end = items.getOrNull(index + 1)?.sortOrder ?: (start + titles.size + 1)
+        val step = (end - start) / (titles.size + 1)
+        var last: Long? = null
+        db.withTransaction {
+            titles.forEachIndexed { i, title ->
+                last = checklist.insert(ChecklistItem(taskId = taskId, title = title, sortOrder = start + step * (i + 1)))
+            }
+        }
+        return last
+    }
+
     fun editChecklistItem(id: Long, change: (ChecklistItem) -> ChecklistItem) {
         write {
             val item = checklist.get(id) ?: return@write

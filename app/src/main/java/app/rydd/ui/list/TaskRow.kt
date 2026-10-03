@@ -96,6 +96,7 @@ class TaskActions(
     val reminder: (Task, LocalTime?) -> Unit,
     val select: (Task) -> Unit,
     val addItem: (Task, after: Long?, created: (Long) -> Unit) -> Unit,
+    val pasteItems: (Task, after: Long, titles: List<String>, created: (Long) -> Unit) -> Unit,
     val editItem: (ChecklistItem, (ChecklistItem) -> ChecklistItem) -> Unit,
     val deleteItem: (ChecklistItem) -> Unit,
     val pickTags: (Task) -> Unit,
@@ -356,6 +357,7 @@ private fun CardDetails(task: Task, checklist: List<ChecklistItem>, tags: List<T
                     onToggle = { item -> actions.editItem(item) { it.copy(done = !it.done) } },
                     onTitle = { item, title -> actions.editItem(item) { it.copy(title = title) } },
                     onAddAfter = { item -> actions.addItem(task, item.id) { focusItem = it } },
+                    onPasteAfter = { item, titles -> actions.pasteItems(task, item.id, titles) { focusItem = it } },
                     onDelete = { item, previous ->
                         actions.deleteItem(item)
                         focusItem = previous?.id
@@ -548,6 +550,7 @@ private fun TaskRowPreview() {
         reminder = { _, _ -> },
         select = {},
         addItem = { _, _, _ -> },
+        pasteItems = { _, _, _, _ -> },
         editItem = { _, _ -> },
         deleteItem = {},
         pickTags = {},
@@ -622,6 +625,7 @@ private fun OpenTaskPreview() {
         reminder = { _, _ -> },
         select = {},
         addItem = { _, _, _ -> },
+        pasteItems = { _, _, _, _ -> },
         editItem = { _, _ -> },
         deleteItem = {},
         pickTags = {},

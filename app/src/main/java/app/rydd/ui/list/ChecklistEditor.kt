@@ -42,6 +42,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.rydd.data.ChecklistItem
+import app.rydd.data.checklistLines
 import app.rydd.ui.components.Icon
 import app.rydd.ui.components.RyddIcons
 import app.rydd.ui.components.rememberHaptics
@@ -57,6 +58,7 @@ fun ChecklistEditor(
     onToggle: (ChecklistItem) -> Unit,
     onTitle: (ChecklistItem, String) -> Unit,
     onAddAfter: (ChecklistItem) -> Unit,
+    onPasteAfter: (ChecklistItem, List<String>) -> Unit,
     onDelete: (ChecklistItem, focusAfter: ChecklistItem?) -> Unit,
 ) {
     Column(Modifier.fillMaxWidth()) {
@@ -69,6 +71,7 @@ fun ChecklistEditor(
                     onToggle = { onToggle(item) },
                     onTitle = { onTitle(item, it) },
                     onEnter = { onAddAfter(item) },
+                    onPasteLines = { onPasteAfter(item, it) },
                     onBackspaceEmpty = { onDelete(item, items.getOrNull(index - 1)) },
                 )
             }
@@ -84,6 +87,7 @@ private fun ChecklistRow(
     onToggle: () -> Unit,
     onTitle: (String) -> Unit,
     onEnter: () -> Unit,
+    onPasteLines: (List<String>) -> Unit,
     onBackspaceEmpty: () -> Unit,
 ) {
     val colors = Rydd.colors
@@ -100,9 +104,17 @@ private fun ChecklistRow(
         RoundCheck(item.done, onToggle)
         BasicTextField(
             value = field,
-            onValueChange = {
-                field = it
-                if (it.text != item.title) onTitle(it.text)
+            onValueChange = { value ->
+                val lines = checklistLines(value.text)
+                if (lines.size > 1) {
+                    val first = lines.first()
+                    field = TextFieldValue(first, TextRange(first.length))
+                    onTitle(first)
+                    onPasteLines(lines.drop(1))
+                } else {
+                    field = value
+                    if (value.text != item.title) onTitle(value.text)
+                }
             },
             modifier = Modifier
                 .weight(1f)
@@ -173,6 +185,7 @@ private fun ChecklistEditorPreview() {
             onToggle = {},
             onTitle = { _, _ -> },
             onAddAfter = {},
+            onPasteAfter = { _, _ -> },
             onDelete = { _, _ -> },
         )
     }
