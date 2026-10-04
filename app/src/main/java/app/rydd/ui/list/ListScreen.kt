@@ -121,7 +121,8 @@ val MaxListWidth = 680.dp
 private class ConfirmRequest(val message: String, val action: String, val run: () -> Unit)
 
 private const val LingerMillis = 1600L
-private const val LeaveMillis = 320L
+// a bit longer than the 300 ms shrink
+private const val LeaveMillis = 500L
 
 @Composable
 fun ListScreen(
@@ -239,7 +240,6 @@ fun ListScreen(
         delay(700)
         cardMoving = false
     }
-    val placement = if (cardMoving || leaving.isNotEmpty()) null else spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold)
     var menu by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
@@ -310,7 +310,14 @@ fun ListScreen(
     LaunchedEffect(snapshot) { reorder.settle() }
     val plusDrop = remember(listState) { PlusDropState(listState) }
     val sectionRows = remember(sections) { rowsOf(sections) }
-    val baseRows = reorder.rows ?: sectionRows
+    val departing = departingRows(sectionRows, LeaveMillis)
+    val baseRows = reorder.rows ?: departing.rows
+    // Rows below already follow a shrinking row, a placement animation on top makes them overlap.
+    val placement = if (cardMoving || leaving.isNotEmpty() || departing.leaving.isNotEmpty()) {
+        null
+    } else {
+        spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold)
+    }
     val rows = plusDrop.gap?.let { index ->
         val section = sectionFor(baseRows, index, sections.firstOrNull()) ?: return@let null
         baseRows.toMutableList().apply { add(index.coerceIn(0, size), ListRow.Gap(section)) }
@@ -680,7 +687,7 @@ fun ListScreen(
                             dashed = spec.dashed,
                             today = today,
                             showWhen = spec.showWhen || row.section.showDates,
-                            leaving = entry.task.id in leaving,
+                            leaving = entry.task.id in leaving || row.key in departing.leaving,
                             fresh = entry.task.id in fresh,
                             selection = if (selecting) entry.task.id in selected else null,
                             swipeEnabled = openId == null && reorder.dragging == null && screen != Screen.Trash,
