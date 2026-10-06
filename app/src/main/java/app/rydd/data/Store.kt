@@ -222,6 +222,7 @@ class Store(
         write {
             // A to-do left empty when the app was killed mid-edit.
             tasks.deleteBlank()
+            headings.deleteEmptyUntitled()
             val monthAgo = Instant.now() - Duration.ofDays(30)
             tasks.purgeTrash(monthAgo)
             projects.purgeTrash(monthAgo)
@@ -312,6 +313,18 @@ class Store(
             val heading = headings.get(id) ?: return@write
             headings.update(heading.copy(title = title))
         }
+    }
+
+    // A heading left without a title, and with nothing under it yet, isn't worth keeping.
+    fun deleteHeadingIfEmpty(id: Long) {
+        write {
+            val heading = headings.get(id) ?: return@write
+            if (heading.title.isBlank() && tasks.countInHeading(id) == 0) headings.delete(id)
+        }
+    }
+
+    fun deleteEmptyHeadings() {
+        write { headings.deleteEmptyUntitled() }
     }
 
     fun deleteHeading(id: Long) {

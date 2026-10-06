@@ -41,4 +41,7 @@ interface HeadingDao {
 
     @Query("DELETE FROM headings WHERE id = :id")
     suspend fun delete(id: Long)
+
+    @Query("DELETE FROM headings WHERE TRIM(title) = '' AND id NOT IN (SELECT headingId FROM tasks WHERE headingId IS NOT NULL)")
+    suspend fun deleteEmptyUntitled()
 }

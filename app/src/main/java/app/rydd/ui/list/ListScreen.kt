@@ -271,7 +271,10 @@ fun ListScreen(
 
     val currentOpen by rememberUpdatedState(openId)
     DisposableEffect(Unit) {
-        onDispose { currentOpen?.let(store::deleteIfBlank) }
+        onDispose {
+            currentOpen?.let(store::deleteIfBlank)
+            store.deleteEmptyHeadings()
+        }
     }
     BackHandler(enabled = openId != null) { close() }
 
@@ -660,6 +663,8 @@ fun ListScreen(
                                 store.renameHeading(heading.id, title)
                             },
                             onDelete = { store.deleteHeading(heading.id) },
+                            onFocused = { app.pendingHeading = null },
+                            onLeftEmpty = { store.deleteHeadingIfEmpty(heading.id) },
                             modifier = rowModifier.graphicsLayer { alpha = 1f - 0.62f * dim() },
                         )
                     } else SectionHeaderRow(

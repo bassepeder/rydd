@@ -9,6 +9,9 @@ import java.time.Instant
 
 @Dao
 interface TaskDao {
+    @Query("SELECT COUNT(*) FROM tasks WHERE headingId = :id")
+    suspend fun countInHeading(id: Long): Int
+
     @Query("SELECT COUNT(*) FROM tasks")
     suspend fun count(): Int
 

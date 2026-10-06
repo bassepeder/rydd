@@ -37,6 +37,8 @@ fun HeadingRow(
     onTitle: (String) -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
+    onFocused: () -> Unit = {},
+    onLeftEmpty: () -> Unit = {},
 ) {
     var menu by remember { mutableStateOf(false) }
     Column(modifier.fillMaxWidth().padding(start = 20.dp, end = 6.dp, top = 22.dp)) {
@@ -48,6 +50,8 @@ fun HeadingRow(
                 style = Rydd.type.section,
                 color = Rydd.colors.accent,
                 autoFocus = autoFocus,
+                onFocused = onFocused,
+                onBlur = { if (it.isBlank()) onLeftEmpty() },
                 modifier = Modifier.weight(1f),
             )
             Box {

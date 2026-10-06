@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
@@ -46,6 +47,8 @@ fun InlineField(
     onDone: () -> Unit = {},
     // Wraps, but Enter still finishes it.
     wrap: Boolean = false,
+    onFocused: () -> Unit = {},
+    onBlur: (String) -> Unit = {},
 ) {
     var field by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
     val focus = remember { FocusRequester() }
@@ -65,7 +68,13 @@ fun InlineField(
             field = it
             if (it.text != value) onValueChange(it.text)
         },
-        modifier = modifier.focusRequester(focus),
+        modifier = modifier
+            .focusRequester(focus)
+            .onFocusChanged {
+                if (it.isFocused && !focused) onFocused()
+                if (!it.isFocused && focused) onBlur(field.text)
+                focused = it.isFocused
+            },
         textStyle = style.copy(color = color),
         cursorBrush = SolidColor(Rydd.colors.accent),
         singleLine = singleLine && !wrap,
