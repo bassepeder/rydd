@@ -15,8 +15,13 @@ Rydd means "tidy up" in Norwegian.
 - Reminders you can complete or snooze from the notification
 - Swipe to schedule or select, press and hold to reorder, and drag the plus button to place a new to-do
 - Pull down on a list to search
+- Events from your calendar in Today and Upcoming
 - A Today widget, sharing to the Inbox and a quick settings tile
-- Light and dark mode, and backups to a file
+- Light and dark mode, with pure black for OLED screens, and backups to a file
+
+## Translations
+
+Rydd is in English and Norwegian so far. Most of the text is in `app/src/main/res/values/strings.xml`. Copy it into a new `values-xx` folder and translate it, and add the words for typed dates to `DateWords` in `DateParser.kt`. Pull requests are welcome.
 
 ## Building
 
