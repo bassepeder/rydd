@@ -1,8 +1,5 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.parcelize)
     alias(libs.plugins.kotlin.serialization)
@@ -25,12 +22,14 @@ fun versionCodeOf(version: String): Int {
 
 android {
     namespace = "app.rydd"
-    compileSdk = 36
+    compileSdk {
+        version = release(37)
+    }
 
     defaultConfig {
         applicationId = "app.rydd"
         minSdk = 31
-        targetSdk = 36
+        targetSdk = 37
         versionCode = versionCodeOf(appVersion)
         versionName = appVersion
     }
@@ -77,12 +76,6 @@ android {
 
 room {
     schemaDirectory("$projectDir/schemas")
-}
-
-kotlin {
-    compilerOptions {
-        jvmTarget = JvmTarget.JVM_17
-    }
 }
 
 dependencies {

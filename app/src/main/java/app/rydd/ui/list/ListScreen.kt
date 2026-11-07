@@ -654,7 +654,7 @@ fun ListScreen(
                 when (row) {
                     is ListRow.Gap -> if (plusDrop.headingMode) HeadingGap(rowModifier) else GapRow(rowModifier)
                     is ListRow.Header -> if (row.section.header is SectionHeader.HeadingGroup) {
-                        val heading = (row.section.header as SectionHeader.HeadingGroup).heading
+                        val heading = row.section.header.heading
                         HeadingRow(
                             heading = heading,
                             autoFocus = app.pendingHeading == heading.id,
