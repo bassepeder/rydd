@@ -15,6 +15,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -56,8 +58,9 @@ fun CalendarGrid(
                 )
             }
         }
-        // fewer weeks in landscape
-        val rows = if (LocalConfiguration.current.screenHeightDp < 600) 3 else 5
+        // fewer weeks in a short window (landscape, split screen)
+        val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+        val rows = if (windowHeight < 600.dp) 3 else 5
         LazyColumn(Modifier.fillMaxWidth().height(CellHeight * rows)) {
             items((0 until WEEKS).toList(), key = { it }) { week ->
                 Row(Modifier.fillMaxWidth().height(CellHeight)) {
