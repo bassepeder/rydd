@@ -36,7 +36,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -191,6 +195,18 @@ fun HomeScreen(store: Store, app: AppState, open: (Screen) -> Unit) {
                 }
             }
         }
+        // Rows fade out under the buttons instead of running into the settings icon.
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .height(130.dp)
+                .drawBehind {
+                    drawRect(Brush.verticalGradient(0f to colors.canvas.copy(alpha = 0f), 0.55f to colors.canvas))
+                    drawRect(colors.canvas, topLeft = Offset(0f, size.height), size = Size(size.width, 200.dp.toPx()))
+                },
+        )
         Box(
             Modifier
                 .align(Alignment.BottomStart)
