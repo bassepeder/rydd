@@ -1,4 +1,15 @@
-# Rydd
+<p align="center">
+  <img src="docs/icon.svg" width="120" alt="Rydd icon">
+</p>
+
+<h1 align="center">Rydd</h1>
+
+<p align="center">
+  <img src="docs/screenshots/today.png" width="200" alt="Today">
+  <img src="docs/screenshots/card.png" width="200" alt="A to-do opened in place">
+  <img src="docs/screenshots/project.png" width="200" alt="A project with headings">
+  <img src="docs/screenshots/home-dark.png" width="200" alt="Lists and projects in dark mode">
+</p>
 
 A to-do app for Android, heavily inspired by Things 3.
 
