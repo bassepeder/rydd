@@ -39,6 +39,7 @@ fun CardToolbar(
     onDelete: () -> Unit,
     onDuplicate: () -> Unit,
     onRepeat: () -> Unit,
+    onShare: () -> Unit,
     onConvert: (() -> Unit)?,
 ) {
     var more by remember { mutableStateOf(false) }
@@ -70,6 +71,7 @@ fun CardToolbar(
                 items = listOfNotNull(
                     MenuItem(stringResource(R.string.action_repeat), RyddIcons.Repeat, onClick = onRepeat),
                     MenuItem(stringResource(R.string.action_duplicate), RyddIcons.Duplicate, onClick = onDuplicate),
+                    MenuItem(stringResource(R.string.action_share), RyddIcons.Share, onClick = onShare),
                     onConvert?.let { MenuItem(stringResource(R.string.action_convert_project), RyddIcons.Project, onClick = it) },
                 ),
             )
@@ -167,6 +169,7 @@ private fun ToolbarsPreview() {
                 onDelete = {},
                 onDuplicate = {},
                 onRepeat = {},
+                onShare = {},
                 onConvert = null,
             )
             SelectionToolbar(

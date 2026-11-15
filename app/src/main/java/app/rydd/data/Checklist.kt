@@ -54,7 +54,7 @@ interface ChecklistDao {
     suspend fun delete(id: Long)
 }
 
-private val Bullet = Regex("""^([-*•–]|\[[ xX]?]|\d+[.)])\s+""")
+private val Bullet = Regex("""^([-*•–☐☑]|\[[ xX]?]|\d+[.)])\s+""")
 
 // Strips bullets and numbering from pasted lines.
 fun checklistLines(text: String): List<String> {

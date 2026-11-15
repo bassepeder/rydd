@@ -1,5 +1,6 @@
 package app.rydd.ui.list
 
+import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
@@ -57,6 +58,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
@@ -82,6 +84,7 @@ import app.rydd.data.Store
 import app.rydd.data.Task
 import app.rydd.data.TaskStatus
 import app.rydd.data.When
+import app.rydd.data.shareText
 import app.rydd.settings.Logging
 import app.rydd.settings.Settings
 import app.rydd.ui.AppState
@@ -166,6 +169,7 @@ fun ListScreen(
     }.collectAsStateWithLifecycle(emptyList())
     val eventsByDay = remember(events) { events.groupBy { it.day(ZoneId.systemDefault()) } }
     val resources = LocalResources.current
+    val context = LocalContext.current
     var confirm by remember { mutableStateOf<ConfirmRequest?>(null) }
     val haptics = rememberHaptics()
     val project = (screen as? Screen.Project)?.let { s.projectsById[it.id] }
@@ -849,6 +853,14 @@ fun ListScreen(
                     onRepeat = {
                         focus.clearFocus()
                         repeating = openId
+                    },
+                    onShare = {
+                        val task = openId?.let { id -> s.tasks.firstOrNull { it.id == id } } ?: return@CardToolbar
+                        val send = Intent(Intent.ACTION_SEND)
+                            .setType("text/plain")
+                            .putExtra(Intent.EXTRA_TITLE, task.title)
+                            .putExtra(Intent.EXTRA_TEXT, shareText(task, s.checklists[task.id].orEmpty()))
+                        context.startActivity(Intent.createChooser(send, null))
                     },
                     // No projects inside projects.
                     onConvert = opened?.takeIf { it.projectId == null }?.let { task ->
