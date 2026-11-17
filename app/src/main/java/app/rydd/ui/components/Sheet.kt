@@ -12,6 +12,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -27,11 +28,19 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
@@ -48,12 +57,21 @@ fun Sheet(visible: Boolean, onDismiss: () -> Unit, content: @Composable ColumnSc
     LaunchedEffect(visible) { if (visible) drag.snapTo(0f) }
 
     BackHandler(enabled = visible, onBack = onDismiss)
+    // Keeps keyboard focus off the screen behind, as in Overlay.
+    val focus = remember { FocusRequester() }
+    var holdsFocus by remember { mutableStateOf(false) }
+    LaunchedEffect(visible) {
+        if (!visible) return@LaunchedEffect
+        withFrameNanos { }
+        if (!holdsFocus) focus.requestFocus()
+    }
     Box(Modifier.fillMaxSize()) {
         AnimatedVisibility(state, enter = fadeIn(tween(200)), exit = fadeOut(tween(180))) {
             Box(
                 Modifier
                     .fillMaxSize()
                     .background(Rydd.colors.scrim)
+                    .focusProperties { canFocus = false }
                     .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
             )
         }
@@ -73,6 +91,9 @@ fun Sheet(visible: Boolean, onDismiss: () -> Unit, content: @Composable ColumnSc
                     .shadow(24.dp, shape, ambientColor = Rydd.colors.scrim, spotColor = Rydd.colors.scrim)
                     .background(Rydd.colors.surface, shape)
                     .navigationBarsPadding()
+                    .focusRequester(focus)
+                    .onFocusChanged { holdsFocus = it.hasFocus }
+                    .focusable()
                     .pointerInput(Unit) {
                         detectVerticalDragGestures(
                             onVerticalDrag = { change, amount ->

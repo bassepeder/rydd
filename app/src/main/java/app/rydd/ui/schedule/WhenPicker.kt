@@ -1,5 +1,6 @@
 package app.rydd.ui.schedule
 
+import android.content.res.Configuration
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.spring
@@ -27,6 +28,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,6 +37,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -116,7 +120,7 @@ fun WhenPicker(
             )
             return@Column
         }
-        SearchField(query, onQuery = { query = it }, onSubmit = { suggestions.firstOrNull()?.let(::pick) })
+        SearchField(query, onQuery = { query = it }, onSubmit = { suggestions.firstOrNull()?.let(::pick) }, focusFirst = hardwareKeyboard())
 
         AnimatedContent(
             targetState = query.isBlank(),
@@ -190,8 +194,10 @@ fun WhenPicker(
 }
 
 @Composable
-private fun SearchField(query: String, onQuery: (String) -> Unit, onSubmit: () -> Unit) {
+private fun SearchField(query: String, onQuery: (String) -> Unit, onSubmit: () -> Unit, focusFirst: Boolean) {
     val colors = Rydd.colors
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(focusFirst) { if (focusFirst) focus.requestFocus() }
     Row(
         Modifier
             .padding(horizontal = 14.dp, vertical = 12.dp)
@@ -211,7 +217,7 @@ private fun SearchField(query: String, onQuery: (String) -> Unit, onSubmit: () -
             cursorBrush = SolidColor(colors.accent),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { onSubmit() }),
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).focusRequester(focus),
             decorationBox = { inner ->
                 Box {
                     if (query.isEmpty()) {
@@ -325,6 +331,12 @@ internal fun DayDot(selected: Boolean, content: @Composable () -> Unit) {
             .background(if (selected) Rydd.colors.accent else Color.Transparent),
         contentAlignment = Alignment.Center,
     ) { content() }
+}
+
+// With a keyboard attached, typing a date right away should just work, like on a computer.
+@Composable
+private fun hardwareKeyboard(): Boolean = LocalConfiguration.current.let {
+    it.keyboard == Configuration.KEYBOARD_QWERTY && it.hardKeyboardHidden == Configuration.HARDKEYBOARDHIDDEN_NO
 }
 
 @ThemePreviews
