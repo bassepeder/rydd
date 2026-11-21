@@ -1,6 +1,7 @@
 package app.rydd.data
 
 import androidx.room.Dao
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -14,7 +15,7 @@ import java.time.Instant
 @Entity(
     tableName = "checklist_items",
     foreignKeys = [ForeignKey(entity = Task::class, parentColumns = ["id"], childColumns = ["taskId"], onDelete = ForeignKey.CASCADE)],
-    indices = [Index("taskId")],
+    indices = [Index("taskId"), Index("uid", unique = true)],
 )
 data class ChecklistItem(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -22,6 +23,8 @@ data class ChecklistItem(
     val title: String = "",
     val done: Boolean = false,
     val sortOrder: Double = 0.0,
+    @ColumnInfo(defaultValue = "") val uid: String = newUid(),
+    @ColumnInfo(defaultValue = "0") val updatedAt: Long = System.currentTimeMillis(),
 )
 
 @Dao

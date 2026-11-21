@@ -160,9 +160,13 @@ class Store(
             deadline = task.deadline?.let { next.plusDays(ChronoUnit.DAYS.between(start, it)) },
             repeatedFrom = task.id,
             createdAt = now,
+            // Two phones ticking off the same round offline should make one next round, not two.
+            uid = derivedUid(task.uid, next.toString()),
         )
         val id = tasks.insert(copy)
-        checklist.insertAll(checklist.forTask(task.id).map { it.copy(id = 0, taskId = id, done = false) })
+        checklist.insertAll(
+            checklist.forTask(task.id).map { it.copy(id = 0, uid = derivedUid(copy.uid, it.uid), taskId = id, done = false) },
+        )
         tagDao.tag(tagDao.forTask(task.id).map { it.copy(taskId = id) })
     }
 
@@ -204,8 +208,8 @@ class Store(
         write {
             db.withTransaction {
                 for (task in tasks.getAll(ids)) {
-                    val copy = tasks.insert(task.copy(id = 0, sortOrder = task.sortOrder + 0.001, createdAt = Instant.now()))
-                    checklist.insertAll(checklist.forTask(task.id).map { it.copy(id = 0, taskId = copy) })
+                    val copy = tasks.insert(task.copy(id = 0, uid = newUid(), sortOrder = task.sortOrder + 0.001, createdAt = Instant.now()))
+                    checklist.insertAll(checklist.forTask(task.id).map { it.copy(id = 0, uid = newUid(), taskId = copy) })
                     tagDao.tag(tagDao.forTask(task.id).map { it.copy(taskId = copy) })
                 }
             }

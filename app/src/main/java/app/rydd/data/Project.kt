@@ -7,7 +7,7 @@ import androidx.room.PrimaryKey
 import java.time.Instant
 import java.time.LocalDate
 
-@Entity(tableName = "projects", indices = [Index("areaId")])
+@Entity(tableName = "projects", indices = [Index("areaId"), Index("uid", unique = true)])
 data class Project(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String = "",
@@ -21,6 +21,8 @@ data class Project(
     val trashedAt: Instant? = null,
     val sortOrder: Double = 0.0,
     val createdAt: Instant = Instant.now(),
+    @ColumnInfo(defaultValue = "") val uid: String = newUid(),
+    @ColumnInfo(defaultValue = "0") val updatedAt: Long = System.currentTimeMillis(),
 ) {
     val isOpen get() = status == TaskStatus.OPEN
 
@@ -28,12 +30,14 @@ data class Project(
         isOpen && start != Start.SOMEDAY && (startDate == null || startDate <= today)
 }
 
-@Entity(tableName = "areas")
+@Entity(tableName = "areas", indices = [Index("uid", unique = true)])
 data class Area(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String = "",
     val sortOrder: Double = 0.0,
     val collapsed: Boolean = false,
+    @ColumnInfo(defaultValue = "") val uid: String = newUid(),
+    @ColumnInfo(defaultValue = "0") val updatedAt: Long = System.currentTimeMillis(),
 )
 
 data class Progress(

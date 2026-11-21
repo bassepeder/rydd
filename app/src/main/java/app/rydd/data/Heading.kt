@@ -1,6 +1,7 @@
 package app.rydd.data
 
 import androidx.room.Dao
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -13,13 +14,15 @@ import kotlinx.coroutines.flow.Flow
 @Entity(
     tableName = "headings",
     foreignKeys = [ForeignKey(entity = Project::class, parentColumns = ["id"], childColumns = ["projectId"], onDelete = ForeignKey.CASCADE)],
-    indices = [Index("projectId")],
+    indices = [Index("projectId"), Index("uid", unique = true)],
 )
 data class Heading(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val projectId: Long,
     val title: String = "",
     val sortOrder: Double = 0.0,
+    @ColumnInfo(defaultValue = "") val uid: String = newUid(),
+    @ColumnInfo(defaultValue = "0") val updatedAt: Long = System.currentTimeMillis(),
 )
 
 @Dao

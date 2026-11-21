@@ -1,6 +1,7 @@
 package app.rydd.data
 
 import androidx.room.Dao
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -11,11 +12,13 @@ import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
-@Entity(tableName = "tags", indices = [Index("title", unique = true)])
+@Entity(tableName = "tags", indices = [Index("title", unique = true), Index("uid", unique = true)])
 data class Tag(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,
     val sortOrder: Double = 0.0,
+    @ColumnInfo(defaultValue = "") val uid: String = newUid(),
+    @ColumnInfo(defaultValue = "0") val updatedAt: Long = System.currentTimeMillis(),
 )
 
 @Entity(
@@ -27,7 +30,11 @@ data class Tag(
     ],
     indices = [Index("tagId")],
 )
-data class TaskTag(val taskId: Long, val tagId: Long)
+data class TaskTag(
+    val taskId: Long,
+    val tagId: Long,
+    @ColumnInfo(defaultValue = "0") val updatedAt: Long = System.currentTimeMillis(),
+)
 
 @Dao
 interface TagDao {

@@ -1,5 +1,6 @@
 package app.rydd.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -12,7 +13,10 @@ enum class Start { INBOX, ANYTIME, SOMEDAY }
 
 enum class TaskStatus { OPEN, COMPLETED, CANCELED }
 
-@Entity(tableName = "tasks", indices = [Index("status"), Index("projectId"), Index("areaId"), Index("headingId")])
+@Entity(
+    tableName = "tasks",
+    indices = [Index("status"), Index("projectId"), Index("areaId"), Index("headingId"), Index("uid", unique = true)],
+)
 data class Task(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String = "",
@@ -33,6 +37,8 @@ data class Task(
     val sortOrder: Double = 0.0,
     val todayOrder: Double = 0.0,
     val createdAt: Instant = Instant.now(),
+    @ColumnInfo(defaultValue = "") val uid: String = newUid(),
+    @ColumnInfo(defaultValue = "0") val updatedAt: Long = System.currentTimeMillis(),
 ) {
     val isOpen get() = status == TaskStatus.OPEN
 
