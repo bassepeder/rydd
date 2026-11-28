@@ -37,7 +37,7 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
             RyddTheme(dark = dark, black = prefs.black, weekStart = prefs.weekStart) {
-                RyddRoot(app.store, app.settings, app.calendar, app.openTask, app.openToday, app.shortcuts)
+                RyddRoot(app.store, app.settings, app.calendar, app.sync, app.openTask, app.openToday, app.shortcuts)
             }
         }
     }

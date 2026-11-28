@@ -4,12 +4,15 @@ import android.content.Context
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import app.rydd.sync.SyncError
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -27,7 +30,14 @@ data class Prefs(
     val seenToday: Set<Long>? = null,
     val showCalendar: Boolean = false,
     val black: Boolean = false,
+    val sync: SyncSetup? = null,
+    val lastSync: Long? = null,
+    val syncError: SyncError? = null,
 )
+
+enum class SyncKind { FOLDER }
+
+data class SyncSetup(val kind: SyncKind, val folder: String? = null)
 
 private val Context.dataStore by preferencesDataStore("settings")
 
@@ -39,6 +49,11 @@ class Settings(private val context: Context, private val scope: CoroutineScope) 
     private val calendarKey = booleanPreferencesKey("show_calendar")
     private val welcomedKey = booleanPreferencesKey("welcomed")
     private val blackKey = booleanPreferencesKey("black")
+    private val syncKindKey = stringPreferencesKey("sync_kind")
+    private val syncFolderKey = stringPreferencesKey("sync_folder")
+    private val syncLastKey = longPreferencesKey("sync_last")
+    private val syncErrorKey = stringPreferencesKey("sync_error")
+    private val syncWrittenKey = stringPreferencesKey("sync_written")
 
     // true only the first time on a fresh install
     suspend fun firstLaunch(): Boolean {
@@ -59,6 +74,11 @@ class Settings(private val context: Context, private val scope: CoroutineScope) 
                 seenToday = stored[seenTodayKey]?.mapNotNull { it.toLongOrNull() }?.toSet(),
                 showCalendar = stored[calendarKey] ?: false,
                 black = stored[blackKey] ?: false,
+                sync = stored[syncKindKey]?.let { kind ->
+                    runCatching { SyncKind.valueOf(kind) }.getOrNull()?.let { SyncSetup(it, stored[syncFolderKey]) }
+                },
+                lastSync = stored[syncLastKey],
+                syncError = stored[syncErrorKey]?.let { runCatching { SyncError.valueOf(it) }.getOrNull() },
             )
         }
         .stateIn(scope, SharingStarted.Eagerly, Prefs())
@@ -74,6 +94,38 @@ class Settings(private val context: Context, private val scope: CoroutineScope) 
     fun setShowCalendar(value: Boolean) = put { it[calendarKey] = value }
 
     fun setSeenToday(ids: Set<Long>) = put { it[seenTodayKey] = ids.map(Long::toString).toSet() }
+
+    fun syncWithFolder(uri: String) = put {
+        clearSync(it)
+        it[syncKindKey] = SyncKind.FOLDER.name
+        it[syncFolderKey] = uri
+    }
+
+    fun stopSync() = put(::clearSync)
+
+    suspend fun synced(at: Long, written: String?) {
+        context.dataStore.edit {
+            it[syncLastKey] = at
+            it.remove(syncErrorKey)
+            if (written != null) it[syncWrittenKey] = "$written:$at"
+        }
+    }
+
+    suspend fun syncFailed(error: SyncError) {
+        context.dataStore.edit { it[syncErrorKey] = error.name }
+    }
+
+    // the hash of what this phone last wrote, and when
+    suspend fun lastWritten(): Pair<String, Long>? {
+        val value = context.dataStore.data.first()[syncWrittenKey] ?: return null
+        val (hash, at) = value.split(":", limit = 2).takeIf { it.size == 2 } ?: return null
+        return at.toLongOrNull()?.let { hash to it }
+    }
+
+    private fun clearSync(prefs: MutablePreferences) {
+        listOf(syncKindKey, syncFolderKey, syncErrorKey, syncWrittenKey).forEach { prefs.remove(it) }
+        prefs.remove(syncLastKey)
+    }
 
     private fun put(change: (MutablePreferences) -> Unit) {
         scope.launch { context.dataStore.edit(change) }

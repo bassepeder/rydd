@@ -7,6 +7,7 @@ import app.rydd.data.RyddDatabase
 import app.rydd.data.Store
 import app.rydd.reminders.Reminders
 import app.rydd.settings.Settings
+import app.rydd.sync.Sync
 import app.rydd.ui.Shortcut
 import app.rydd.widget.refreshWidgets
 import kotlinx.coroutines.CoroutineScope
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class RyddApp : Application() {
@@ -27,6 +29,7 @@ class RyddApp : Application() {
     val reminders by lazy { Reminders(this, store, scope) }
     val settings by lazy { Settings(this, scope) }
     val calendar by lazy { CalendarEvents(this) }
+    val sync by lazy { Sync(this, store, settings) }
 
     // From tapping a reminder.
     val openTask = MutableStateFlow<Long?>(null)
@@ -45,6 +48,12 @@ class RyddApp : Application() {
                 .distinctUntilChanged()
                 .debounce(400)
                 .collect { refreshWidgets(this@RyddApp) }
+        }
+        scope.launch {
+            settings.prefs.map { it.sync }.distinctUntilChanged().collect { if (it != null) sync.start() else sync.stop() }
+        }
+        scope.launch {
+            store.changes().debounce(2_000).collect { if (settings.prefs.value.sync != null) sync.soon() }
         }
     }
 }

@@ -96,6 +96,8 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.glance.appwidget)
+    implementation(libs.androidx.work.runtime)
+    implementation(libs.androidx.documentfile)
 
     testImplementation(libs.junit)
 }

@@ -5,6 +5,7 @@ import androidx.room.withTransaction
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -30,6 +31,14 @@ class Store(
     private fun write(block: suspend () -> Unit) {
         scope.launch { writes.withLock { block() } }
     }
+
+    // so no edit from the app lands between sync reading the rows and writing the merge back
+    suspend fun <T> exclusive(block: suspend (RyddDatabase) -> T): T = writes.withLock { db.withTransaction { block(db) } }
+
+    fun changes(): Flow<Set<String>> = db.invalidationTracker.createFlow(
+        "areas", "projects", "headings", "tasks", "checklist_items", "tags", "task_tags",
+        emitInitialState = false,
+    )
 
     private val tasks = db.tasks()
     private val projects = db.projects()

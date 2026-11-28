@@ -3,6 +3,8 @@ package app.rydd.ui.settings
 import android.Manifest
 import android.app.AlarmManager
 import android.content.Intent
+import android.provider.Settings as SystemSettings
+import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
@@ -30,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -50,6 +53,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.getSystemService
 import androidx.core.net.toUri
+import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -62,6 +66,8 @@ import app.rydd.data.Tag
 import app.rydd.settings.Appearance
 import app.rydd.settings.Logging
 import app.rydd.settings.Settings
+import app.rydd.sync.Sync
+import app.rydd.sync.SyncError
 import app.rydd.ui.components.Confirm
 import app.rydd.ui.components.Icon
 import app.rydd.ui.components.InlineField
@@ -76,15 +82,15 @@ import app.rydd.ui.theme.PreviewSurface
 import app.rydd.ui.theme.Rydd
 import app.rydd.ui.theme.ThemePreviews
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.TextStyle
-import android.provider.Settings as SystemSettings
 
 @Composable
-fun SettingsScreen(settings: Settings, store: Store, calendar: CalendarEvents, onBack: () -> Unit) {
+fun SettingsScreen(settings: Settings, store: Store, calendar: CalendarEvents, sync: Sync, onBack: () -> Unit) {
     val colors = Rydd.colors
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -125,6 +131,11 @@ fun SettingsScreen(settings: Settings, store: Store, calendar: CalendarEvents, o
             val file = json?.let(store::parseBackup)
             if (file == null) message = resources.getString(R.string.backup_unreadable) else pending = file
         }
+    }
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        uri ?: return@rememberLauncherForActivityResult
+        context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        settings.syncWithFolder(uri.toString())
     }
 
     Box(Modifier.fillMaxSize().background(colors.canvas)) {
@@ -247,6 +258,25 @@ fun SettingsScreen(settings: Settings, store: Store, calendar: CalendarEvents, o
                 }
             }
 
+            item { Section(stringResource(R.string.settings_sync)) }
+            val setup = prefs.sync
+            if (setup == null) {
+                item {
+                    Action(stringResource(R.string.sync_folder), stringResource(R.string.sync_folder_hint)) { folderPicker.launch(null) }
+                }
+            } else {
+                item {
+                    val folder = remember(setup.folder) {
+                        setup.folder?.let { DocumentFile.fromTreeUri(context, it.toUri())?.name }.orEmpty()
+                    }
+                    SyncStatus(stringResource(R.string.sync_with_folder, folder), prefs.lastSync, prefs.syncError)
+                }
+                item {
+                    Action(stringResource(R.string.sync_now), stringResource(R.string.sync_now_hint)) { scope.launch { sync.run() } }
+                }
+                item { Action(stringResource(R.string.sync_stop), stringResource(R.string.sync_stop_hint)) { settings.stopSync() } }
+            }
+
             item { Section(stringResource(R.string.settings_data)) }
             item {
                 Action(stringResource(R.string.backup_export), stringResource(R.string.backup_export_hint)) {
@@ -353,6 +383,26 @@ private fun Action(title: String, hint: String, onClick: () -> Unit) {
 }
 
 @Composable
+private fun SyncStatus(title: String, lastSync: Long?, error: SyncError?) {
+    val now by produceState(System.currentTimeMillis()) {
+        while (true) {
+            delay(30_000)
+            value = System.currentTimeMillis()
+        }
+    }
+    val status = when {
+        error != null -> stringResource(R.string.sync_error_folder)
+        lastSync == null -> stringResource(R.string.sync_not_yet)
+        now - lastSync < 60_000 -> stringResource(R.string.sync_just_now)
+        else -> stringResource(R.string.sync_last, DateUtils.getRelativeTimeSpanString(lastSync, now, DateUtils.MINUTE_IN_MILLIS))
+    }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
+        Text(title)
+        Text(status, style = Rydd.type.secondary, color = if (error != null) Rydd.colors.deadline else Rydd.colors.inkTertiary)
+    }
+}
+
+@Composable
 private fun Section(title: String) {
     Text(
         title,
@@ -407,6 +457,12 @@ private fun SettingsRowsPreview() {
                 hint = stringResource(R.string.settings_calendar_hint),
                 checked = true,
                 onChange = {},
+            )
+            Section(title = stringResource(R.string.settings_sync))
+            SyncStatus(
+                title = stringResource(R.string.sync_with_folder, "Rydd"),
+                lastSync = System.currentTimeMillis() - 5 * 60_000,
+                error = null,
             )
             Section(title = stringResource(R.string.settings_data))
             Action(

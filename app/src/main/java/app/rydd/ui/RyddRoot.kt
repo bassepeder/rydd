@@ -25,6 +25,7 @@ import app.rydd.data.Home
 import app.rydd.data.Store
 import app.rydd.data.home
 import app.rydd.settings.Settings
+import app.rydd.sync.Sync
 import app.rydd.ui.components.UndoBar
 import app.rydd.ui.home.HomeScreen
 import app.rydd.ui.list.ListScreen
@@ -41,6 +42,7 @@ fun RyddRoot(
     store: Store,
     settings: Settings,
     calendar: CalendarEvents,
+    sync: Sync,
     openTask: MutableStateFlow<Long?>,
     openToday: MutableStateFlow<Boolean>,
     shortcuts: SharedFlow<Shortcut>,
@@ -89,7 +91,7 @@ fun RyddRoot(
         StackHost(navigator) { screen ->
             when (screen) {
                 Screen.Home -> HomeScreen(store, app, open = navigator::push)
-                Screen.Settings -> SettingsScreen(settings, store, calendar, onBack = navigator::pop)
+                Screen.Settings -> SettingsScreen(settings, store, calendar, sync, onBack = navigator::pop)
                 else -> ListScreen(screen, store, settings, calendar, app, open = navigator::push, onBack = navigator::pop)
             }
         }
