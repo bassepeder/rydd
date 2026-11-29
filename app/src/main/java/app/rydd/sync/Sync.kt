@@ -2,9 +2,11 @@ package app.rydd.sync
 
 import android.content.Context
 import androidx.core.net.toUri
+import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
@@ -63,21 +65,28 @@ class Sync(private val context: Context, private val store: Store, private val s
             SyncResult.DONE
         } catch (e: SyncException) {
             settings.syncFailed(e.reason)
-            SyncResult.FAILED
+            if (e.reason == SyncError.NETWORK) SyncResult.RETRY else SyncResult.FAILED
         } catch (e: SecurityException) {
             settings.syncFailed(SyncError.FOLDER)
             SyncResult.FAILED
         } catch (e: IOException) {
-            settings.syncFailed(SyncError.FOLDER)
+            settings.syncFailed(if (setup.kind == SyncKind.FOLDER) SyncError.FOLDER else SyncError.NETWORK)
             SyncResult.RETRY
         }
+    }
+
+    suspend fun check(url: String, user: String, password: String): SyncError? = try {
+        WebDavTarget(url, user, password).list()
+        null
+    } catch (e: SyncException) {
+        e.reason
     }
 
     fun start() {
         work.enqueueUniquePeriodicWork(
             "sync",
             ExistingPeriodicWorkPolicy.UPDATE,
-            PeriodicWorkRequestBuilder<SyncWorker>(30, TimeUnit.MINUTES).build(),
+            PeriodicWorkRequestBuilder<SyncWorker>(30, TimeUnit.MINUTES).setConstraints(constraints()).build(),
         )
         soon(0)
     }
@@ -87,7 +96,7 @@ class Sync(private val context: Context, private val store: Store, private val s
         work.enqueueUniqueWork(
             "sync-soon",
             ExistingWorkPolicy.REPLACE,
-            OneTimeWorkRequestBuilder<SyncWorker>().setInitialDelay(seconds, TimeUnit.SECONDS).build(),
+            OneTimeWorkRequestBuilder<SyncWorker>().setInitialDelay(seconds, TimeUnit.SECONDS).setConstraints(constraints()).build(),
         )
     }
 
@@ -96,8 +105,14 @@ class Sync(private val context: Context, private val store: Store, private val s
         work.cancelUniqueWork("sync-soon")
     }
 
-    private fun target(setup: SyncSetup): SyncTarget = when (setup.kind) {
+    private fun constraints(): Constraints {
+        val network = settings.prefs.value.sync?.kind == SyncKind.WEBDAV
+        return Constraints.Builder().setRequiredNetworkType(if (network) NetworkType.CONNECTED else NetworkType.NOT_REQUIRED).build()
+    }
+
+    private suspend fun target(setup: SyncSetup): SyncTarget = when (setup.kind) {
         SyncKind.FOLDER -> FolderTarget(context, setup.folder.orEmpty().toUri())
+        SyncKind.WEBDAV -> WebDavTarget(setup.url.orEmpty(), setup.user.orEmpty(), settings.syncPassword() ?: throw SyncException(SyncError.LOGIN))
     }
 
     // outside Auto Backup, or two phones restored from one backup get the same id and overwrite each other's file
@@ -120,7 +135,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     override suspend fun doWork(): Result = when ((applicationContext as RyddApp).sync.run()) {
         SyncResult.DONE -> Result.success()
         SyncResult.RETRY -> Result.retry()
-        // Retrying won't fix a missing folder. Settings shows the error.
+        // retrying won't fix a wrong password or a missing folder
         SyncResult.FAILED -> Result.success()
     }
 }

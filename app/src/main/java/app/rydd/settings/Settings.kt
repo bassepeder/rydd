@@ -35,9 +35,9 @@ data class Prefs(
     val syncError: SyncError? = null,
 )
 
-enum class SyncKind { FOLDER }
+enum class SyncKind { FOLDER, WEBDAV }
 
-data class SyncSetup(val kind: SyncKind, val folder: String? = null)
+data class SyncSetup(val kind: SyncKind, val folder: String? = null, val url: String? = null, val user: String? = null)
 
 private val Context.dataStore by preferencesDataStore("settings")
 
@@ -51,6 +51,9 @@ class Settings(private val context: Context, private val scope: CoroutineScope) 
     private val blackKey = booleanPreferencesKey("black")
     private val syncKindKey = stringPreferencesKey("sync_kind")
     private val syncFolderKey = stringPreferencesKey("sync_folder")
+    private val syncUrlKey = stringPreferencesKey("sync_url")
+    private val syncUserKey = stringPreferencesKey("sync_user")
+    private val syncPasswordKey = stringPreferencesKey("sync_password")
     private val syncLastKey = longPreferencesKey("sync_last")
     private val syncErrorKey = stringPreferencesKey("sync_error")
     private val syncWrittenKey = stringPreferencesKey("sync_written")
@@ -75,7 +78,7 @@ class Settings(private val context: Context, private val scope: CoroutineScope) 
                 showCalendar = stored[calendarKey] ?: false,
                 black = stored[blackKey] ?: false,
                 sync = stored[syncKindKey]?.let { kind ->
-                    runCatching { SyncKind.valueOf(kind) }.getOrNull()?.let { SyncSetup(it, stored[syncFolderKey]) }
+                    runCatching { SyncKind.valueOf(kind) }.getOrNull()?.let { SyncSetup(it, stored[syncFolderKey], stored[syncUrlKey], stored[syncUserKey]) }
                 },
                 lastSync = stored[syncLastKey],
                 syncError = stored[syncErrorKey]?.let { runCatching { SyncError.valueOf(it) }.getOrNull() },
@@ -101,6 +104,16 @@ class Settings(private val context: Context, private val scope: CoroutineScope) 
         it[syncFolderKey] = uri
     }
 
+    fun syncWithWebDav(url: String, user: String, password: String) = put {
+        clearSync(it)
+        it[syncKindKey] = SyncKind.WEBDAV.name
+        it[syncUrlKey] = url
+        it[syncUserKey] = user
+        it[syncPasswordKey] = Secret.seal(password)
+    }
+
+    suspend fun syncPassword(): String? = context.dataStore.data.first()[syncPasswordKey]?.let(Secret::open)
+
     fun stopSync() = put(::clearSync)
 
     suspend fun synced(at: Long, written: String?) {
@@ -123,7 +136,7 @@ class Settings(private val context: Context, private val scope: CoroutineScope) 
     }
 
     private fun clearSync(prefs: MutablePreferences) {
-        listOf(syncKindKey, syncFolderKey, syncErrorKey, syncWrittenKey).forEach { prefs.remove(it) }
+        listOf(syncKindKey, syncFolderKey, syncUrlKey, syncUserKey, syncPasswordKey, syncErrorKey, syncWrittenKey).forEach { prefs.remove(it) }
         prefs.remove(syncLastKey)
     }
 

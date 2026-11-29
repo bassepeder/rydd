@@ -98,6 +98,7 @@ dependencies {
     implementation(libs.androidx.glance.appwidget)
     implementation(libs.androidx.work.runtime)
     implementation(libs.androidx.documentfile)
+    implementation(libs.okhttp)
 
     testImplementation(libs.junit)
 }

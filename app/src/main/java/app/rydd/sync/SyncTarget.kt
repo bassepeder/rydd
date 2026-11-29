@@ -15,7 +15,7 @@ interface SyncTarget {
 
 class SyncException(val reason: SyncError, cause: Throwable? = null) : IOException(reason.name, cause)
 
-enum class SyncError { FOLDER }
+enum class SyncError { FOLDER, NETWORK, LOGIN, SERVER }
 
 class FolderTarget(private val context: Context, private val uri: Uri) : SyncTarget {
     private fun folder(): DocumentFile {

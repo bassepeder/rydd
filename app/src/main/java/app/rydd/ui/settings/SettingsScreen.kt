@@ -3,7 +3,6 @@ package app.rydd.ui.settings
 import android.Manifest
 import android.app.AlarmManager
 import android.content.Intent
-import android.provider.Settings as SystemSettings
 import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -66,6 +65,7 @@ import app.rydd.data.Tag
 import app.rydd.settings.Appearance
 import app.rydd.settings.Logging
 import app.rydd.settings.Settings
+import app.rydd.settings.SyncKind
 import app.rydd.sync.Sync
 import app.rydd.sync.SyncError
 import app.rydd.ui.components.Confirm
@@ -85,9 +85,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.TextStyle
+import android.provider.Settings as SystemSettings
 
 @Composable
 fun SettingsScreen(settings: Settings, store: Store, calendar: CalendarEvents, sync: Sync, onBack: () -> Unit) {
@@ -109,6 +111,7 @@ fun SettingsScreen(settings: Settings, store: Store, calendar: CalendarEvents, s
     }
     var message by remember { mutableStateOf<String?>(null) }
     var pending by remember { mutableStateOf<BackupFile?>(null) }
+    var webdav by remember { mutableStateOf(false) }
 
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         uri ?: return@rememberLauncherForActivityResult
@@ -261,15 +264,22 @@ fun SettingsScreen(settings: Settings, store: Store, calendar: CalendarEvents, s
             item { Section(stringResource(R.string.settings_sync)) }
             val setup = prefs.sync
             if (setup == null) {
+                item { Action(stringResource(R.string.sync_webdav), stringResource(R.string.sync_webdav_hint)) { webdav = true } }
                 item {
                     Action(stringResource(R.string.sync_folder), stringResource(R.string.sync_folder_hint)) { folderPicker.launch(null) }
                 }
             } else {
                 item {
-                    val folder = remember(setup.folder) {
-                        setup.folder?.let { DocumentFile.fromTreeUri(context, it.toUri())?.name }.orEmpty()
+                    val title = when (setup.kind) {
+                        SyncKind.FOLDER -> {
+                            val folder = remember(setup.folder) {
+                                setup.folder?.let { DocumentFile.fromTreeUri(context, it.toUri())?.name }.orEmpty()
+                            }
+                            stringResource(R.string.sync_with_folder, folder)
+                        }
+                        SyncKind.WEBDAV -> stringResource(R.string.sync_with_server, setup.url?.toHttpUrlOrNull()?.host.orEmpty())
                     }
-                    SyncStatus(stringResource(R.string.sync_with_folder, folder), prefs.lastSync, prefs.syncError)
+                    SyncStatus(title, prefs.lastSync, prefs.syncError)
                 }
                 item {
                     Action(stringResource(R.string.sync_now), stringResource(R.string.sync_now_hint)) { scope.launch { sync.run() } }
@@ -316,6 +326,20 @@ fun SettingsScreen(settings: Settings, store: Store, calendar: CalendarEvents, s
                     store.deleteTag(tag.id)
                 },
                 onCancel = { deletingTag = null },
+            )
+        }
+
+        Overlay(visible = webdav, onDismiss = { webdav = false }) {
+            WebDavForm(
+                onConnect = { url, user, password ->
+                    sync.check(url, user, password).also {
+                        if (it == null) {
+                            settings.syncWithWebDav(url, user, password)
+                            webdav = false
+                        }
+                    }
+                },
+                onCancel = { webdav = false },
             )
         }
 
@@ -391,7 +415,7 @@ private fun SyncStatus(title: String, lastSync: Long?, error: SyncError?) {
         }
     }
     val status = when {
-        error != null -> stringResource(R.string.sync_error_folder)
+        error != null -> stringResource(syncErrorText(error))
         lastSync == null -> stringResource(R.string.sync_not_yet)
         now - lastSync < 60_000 -> stringResource(R.string.sync_just_now)
         else -> stringResource(R.string.sync_last, DateUtils.getRelativeTimeSpanString(lastSync, now, DateUtils.MINUTE_IN_MILLIS))
