@@ -112,6 +112,13 @@ fun SettingsScreen(settings: Settings, store: Store, calendar: CalendarEvents, s
     var message by remember { mutableStateOf<String?>(null) }
     var pending by remember { mutableStateOf<BackupFile?>(null) }
     var webdav by remember { mutableStateOf(false) }
+    var joining by remember { mutableStateOf<(() -> Unit)?>(null) }
+
+    suspend fun join(probe: Sync.Probe, connect: () -> Unit): SyncError? {
+        if (probe.error != null) return probe.error
+        if (probe.others && !store.isEmpty()) joining = connect else connect()
+        return null
+    }
 
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         uri ?: return@rememberLauncherForActivityResult
@@ -138,7 +145,9 @@ fun SettingsScreen(settings: Settings, store: Store, calendar: CalendarEvents, s
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         uri ?: return@rememberLauncherForActivityResult
         context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-        settings.syncWithFolder(uri.toString())
+        scope.launch {
+            join(sync.probe(uri)) { settings.syncWithFolder(uri.toString()) }?.let { message = resources.getString(syncErrorText(it)) }
+        }
     }
 
     Box(Modifier.fillMaxSize().background(colors.canvas)) {
@@ -332,14 +341,32 @@ fun SettingsScreen(settings: Settings, store: Store, calendar: CalendarEvents, s
         Overlay(visible = webdav, onDismiss = { webdav = false }) {
             WebDavForm(
                 onConnect = { url, user, password ->
-                    sync.check(url, user, password).also {
-                        if (it == null) {
-                            settings.syncWithWebDav(url, user, password)
-                            webdav = false
-                        }
+                    join(sync.probe(url, user, password)) { settings.syncWithWebDav(url, user, password) }.also {
+                        if (it == null) webdav = false
                     }
                 },
                 onCancel = { webdav = false },
+            )
+        }
+
+        Overlay(visible = joining != null, onDismiss = { joining = null }) {
+            val connect = joining ?: return@Overlay
+            Confirm(
+                message = stringResource(R.string.sync_join),
+                confirm = stringResource(R.string.sync_join_add),
+                cancel = stringResource(R.string.sync_join_replace),
+                onConfirm = {
+                    joining = null
+                    connect()
+                },
+                onCancel = {
+                    joining = null
+                    scope.launch {
+                        store.clear()
+                        connect()
+                    }
+                },
+                destructive = false,
             )
         }
 

@@ -1,6 +1,7 @@
 package app.rydd.sync
 
 import android.content.Context
+import android.net.Uri
 import androidx.core.net.toUri
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -75,11 +76,19 @@ class Sync(private val context: Context, private val store: Store, private val s
         }
     }
 
-    suspend fun check(url: String, user: String, password: String): SyncError? = try {
-        WebDavTarget(url, user, password).list()
-        null
+    class Probe(val error: SyncError? = null, val others: Boolean = false)
+
+    suspend fun probe(url: String, user: String, password: String) = probe { WebDavTarget(url, user, password) }
+
+    suspend fun probe(folder: Uri) = probe { FolderTarget(context, folder) }
+
+    private suspend fun probe(target: () -> SyncTarget): Probe = try {
+        val mine = "rydd-${deviceId()}.json"
+        Probe(others = target().list().any { it != mine && it.startsWith("rydd-") && it.endsWith(".json") })
     } catch (e: SyncException) {
-        e.reason
+        Probe(e.reason)
+    } catch (e: SecurityException) {
+        Probe(SyncError.FOLDER)
     }
 
     fun start() {

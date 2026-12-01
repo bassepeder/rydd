@@ -22,7 +22,14 @@ import app.rydd.ui.theme.Rydd
 import app.rydd.ui.theme.ThemePreviews
 
 @Composable
-fun Confirm(message: String, confirm: String, cancel: String, onConfirm: () -> Unit, onCancel: () -> Unit) {
+fun Confirm(
+    message: String,
+    confirm: String,
+    cancel: String,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit,
+    destructive: Boolean = true,
+) {
     val colors = Rydd.colors
     val shape = RoundedCornerShape(18.dp)
     Column(
@@ -37,7 +44,7 @@ fun Confirm(message: String, confirm: String, cancel: String, onConfirm: () -> U
         Text(message, style = Rydd.type.body)
         Row(Modifier.fillMaxWidth().padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(cancel, colors.sunken, colors.ink, onCancel, Modifier.weight(1f))
-            Button(confirm, colors.deadline, colors.onAccent, onConfirm, Modifier.weight(1f))
+            Button(confirm, if (destructive) colors.deadline else colors.accent, colors.onAccent, onConfirm, Modifier.weight(1f))
         }
     }
 }

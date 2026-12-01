@@ -130,6 +130,15 @@ class Store(
 
     suspend fun task(id: Long): Task? = tasks.get(id)
 
+    suspend fun isEmpty(): Boolean {
+        val dao = db.backup()
+        return tasks.count() == 0 && dao.projects().isEmpty() && dao.areas().isEmpty()
+    }
+
+    suspend fun clear() {
+        writes.withLock { db.withTransaction { clearAll() } }
+    }
+
     // Not on a phone that already has to-dos, like one updated from before the welcome project.
     suspend fun welcome(context: Context) = writes.withLock {
         if (tasks.count() == 0) db.welcome(context, today.value)
@@ -373,13 +382,7 @@ class Store(
         val dao = db.backup()
         writes.withLock {
             db.withTransaction {
-                dao.clearTaskTags()
-                dao.clearTags()
-                dao.clearChecklist()
-                dao.clearTasks()
-                dao.clearHeadings()
-                dao.clearProjects()
-                dao.clearAreas()
+                clearAll()
                 dao.insertAreas(file.areas.map { it.entity() })
                 dao.insertProjects(file.projects.map { it.entity() })
                 dao.insertHeadings(file.headings.map { it.entity() })
@@ -389,6 +392,17 @@ class Store(
                 dao.insertTaskTags(file.taskTags.map { it.entity() })
             }
         }
+    }
+
+    private suspend fun clearAll() {
+        val dao = db.backup()
+        dao.clearTaskTags()
+        dao.clearTags()
+        dao.clearChecklist()
+        dao.clearTasks()
+        dao.clearHeadings()
+        dao.clearProjects()
+        dao.clearAreas()
     }
 
     suspend fun convertToProject(taskId: Long): Long? = writes.withLock {

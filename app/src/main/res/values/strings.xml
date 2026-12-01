@@ -145,6 +145,9 @@
     <string name="sync_not_yet">Not synced yet</string>
     <string name="sync_just_now">Synced just now</string>
     <string name="sync_error_folder">Can’t reach the folder. Pick it again.</string>
+    <string name="sync_join">This phone has to-dos of its own. Add them to the ones already syncing, or replace them with what’s there?</string>
+    <string name="sync_join_add">Add them</string>
+    <string name="sync_join_replace">Replace</string>
     <string name="sync_now">Sync now</string>
     <string name="sync_now_hint">It also syncs by itself after changes and every half hour.</string>
     <string name="sync_stop">Stop syncing</string>
