@@ -15,8 +15,7 @@ import java.net.URLDecoder
 import java.util.concurrent.TimeUnit
 
 class WebDavTarget(url: String, user: String, password: String) : SyncTarget {
-    private val folder: HttpUrl = url.trim().let { if (it.endsWith("/")) it else "$it/" }.toHttpUrlOrNull()
-        ?: throw SyncException(SyncError.SERVER)
+    private val folder: HttpUrl = webDavFolder(url) ?: throw SyncException(SyncError.SERVER)
     private val auth = Credentials.basic(user, password)
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -60,6 +59,12 @@ class WebDavTarget(url: String, user: String, password: String) : SyncTarget {
             throw SyncException(SyncError.NETWORK, e)
         }
     }
+}
+
+// addresses typed by hand often leave out the https://
+fun webDavFolder(url: String): HttpUrl? {
+    val full = url.trim().let { if ("://" in it) it else "https://$it" }
+    return (if (full.endsWith("/")) full else "$full/").toHttpUrlOrNull()
 }
 
 fun webDavNames(xml: String): List<String> =

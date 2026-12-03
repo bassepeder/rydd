@@ -68,6 +68,7 @@ import app.rydd.settings.Settings
 import app.rydd.settings.SyncKind
 import app.rydd.sync.Sync
 import app.rydd.sync.SyncError
+import app.rydd.sync.webDavFolder
 import app.rydd.ui.components.Confirm
 import app.rydd.ui.components.Icon
 import app.rydd.ui.components.InlineField
@@ -85,7 +86,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.TextStyle
@@ -286,7 +286,7 @@ fun SettingsScreen(settings: Settings, store: Store, calendar: CalendarEvents, s
                             }
                             stringResource(R.string.sync_with_folder, folder)
                         }
-                        SyncKind.WEBDAV -> stringResource(R.string.sync_with_server, setup.url?.toHttpUrlOrNull()?.host.orEmpty())
+                        SyncKind.WEBDAV -> stringResource(R.string.sync_with_server, setup.url?.let(::webDavFolder)?.host.orEmpty())
                     }
                     SyncStatus(title, prefs.lastSync, prefs.syncError)
                 }
