@@ -27,12 +27,19 @@ Rydd means "tidy up" in Norwegian.
 - Swipe to schedule or select, press and hold to reorder, and drag the plus button to place a new to-do
 - Pull down on a list to search
 - Events from your calendar in Today and Upcoming
+- Sync between your devices through a WebDAV server or a shared folder, if you want it
 - A Today widget, sharing to the Inbox and a quick settings tile
 - Light and dark mode, with pure black for OLED screens, and backups to a file
 
 ## Translations
 
 Rydd is in English and Norwegian so far. Most of the text is in `app/src/main/res/values/strings.xml`. Copy it into a new `values-xx` folder and translate it, and add the words for typed dates to `DateWords` in `DateParser.kt`. Pull requests are welcome.
+
+## Syncing
+
+Sync is off until you turn it on. It works with any WebDAV server (Nextcloud, a NAS and so on) or a folder that something like Syncthing keeps the same on your devices.
+
+There's no Google Drive sync, and frankly I'm in no rush to add it. I'd rather my to-dos live on something I own.
 
 ## Building
 
