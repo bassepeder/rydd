@@ -23,7 +23,9 @@ fun versionCodeOf(version: String): Int {
 android {
     namespace = "app.rydd"
     compileSdk {
-        version = release(37)
+        version = release(37) {
+            minorApiLevel = 2
+        }
     }
 
     defaultConfig {
