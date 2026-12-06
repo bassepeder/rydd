@@ -474,6 +474,16 @@ fun ListScreen(
         }
     }
 
+    // light up the copies for a moment
+    var flashing by remember { mutableStateOf(emptySet<Long>()) }
+    fun flash(ids: List<Long>) {
+        flashing = ids.toSet()
+        scope.launch {
+            delay(900)
+            flashing = emptySet()
+        }
+    }
+
     fun trash(ids: List<Long>) {
         store.trash(ids)
         app.offerUndo(resources.getQuantityString(R.plurals.undo_trashed, ids.size, ids.size)) { store.restore(ids) }
@@ -698,6 +708,7 @@ fun ListScreen(
                             showWhen = spec.showWhen || row.section.showDates,
                             leaving = entry.task.id in leaving || row.key in departing.leaving,
                             fresh = entry.task.id in fresh,
+                            flash = entry.task.id in flashing,
                             selection = if (selecting) entry.task.id in selected else null,
                             swipeEnabled = openId == null && reorder.dragging == null && screen != Screen.Trash,
                             actions = actions,
@@ -849,7 +860,11 @@ fun ListScreen(
                         focus.clearFocus()
                         trash(listOf(id))
                     },
-                    onDuplicate = { openId?.let { store.duplicate(listOf(it)) } },
+                    onDuplicate = {
+                        val id = openId ?: return@CardToolbar
+                        close()
+                        scope.launch { flash(store.duplicate(listOf(id))) }
+                    },
                     onRepeat = {
                         focus.clearFocus()
                         repeating = openId
@@ -893,7 +908,7 @@ fun ListScreen(
                     linger(ids)
                     selected.clear()
                 },
-                onDuplicate = { store.duplicate(ids) },
+                onDuplicate = { scope.launch { flash(store.duplicate(ids)) } },
                 onTags = { tagPicker = ids },
                 onDelete = {
                     trash(ids)

@@ -222,14 +222,22 @@ class Store(
         }
     }
 
-    fun duplicate(ids: List<Long>) {
-        write {
-            db.withTransaction {
-                for (task in tasks.getAll(ids)) {
-                    val copy = tasks.insert(task.copy(id = 0, uid = newUid(), sortOrder = task.sortOrder + 0.001, createdAt = Instant.now()))
-                    checklist.insertAll(checklist.forTask(task.id).map { it.copy(id = 0, uid = newUid(), taskId = copy) })
-                    tagDao.tag(tagDao.forTask(task.id).map { it.copy(taskId = copy) })
-                }
+    // the copies' ids, for the list to light up
+    suspend fun duplicate(ids: List<Long>): List<Long> = writes.withLock {
+        db.withTransaction {
+            tasks.getAll(ids).map { task ->
+                val copy = tasks.insert(
+                    task.copy(
+                        id = 0,
+                        uid = newUid(),
+                        sortOrder = task.sortOrder + 0.001,
+                        todayOrder = task.todayOrder + 0.001,
+                        createdAt = Instant.now(),
+                    ),
+                )
+                checklist.insertAll(checklist.forTask(task.id).map { it.copy(id = 0, uid = newUid(), taskId = copy) })
+                tagDao.tag(tagDao.forTask(task.id).map { it.copy(taskId = copy) })
+                copy
             }
         }
     }

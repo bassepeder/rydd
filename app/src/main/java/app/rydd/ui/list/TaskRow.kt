@@ -121,6 +121,7 @@ fun TaskRow(
     actions: TaskActions,
     modifier: Modifier = Modifier,
     fresh: Boolean = false,
+    flash: Boolean = false,
 ) {
     AnimatedVisibility(
         visible = !leaving,
@@ -146,7 +147,7 @@ fun TaskRow(
                 }
             },
         ) {
-            TaskRowContent(task, checklist, tags, subtitle, open, dimmed, dashed, today, showWhen, selection, actions)
+            TaskRowContent(task, checklist, tags, subtitle, open, dimmed, dashed, today, showWhen, selection, flash, actions)
             if (fresh && !open) FreshDot(Modifier.align(Alignment.CenterStart).padding(start = 5.dp))
         }
     }
@@ -164,11 +165,12 @@ private fun TaskRowContent(
     today: LocalDate,
     showWhen: Boolean,
     selection: Boolean?,
+    flash: Boolean,
     actions: TaskActions,
 ) {
     val colors = Rydd.colors
     val spring by animateFloatAsState(if (open) 1f else 0f, OpenSpring)
-    val highlight by animateFloatAsState(if (selection == true) 1f else 0f, tween(160))
+    val highlight by animateFloatAsState(if (selection == true || flash) 1f else 0f, tween(if (selection == null && !flash) 700 else 160))
     // The spring overshoots, and a negative corner radius crashes.
     val progress = spring.coerceIn(0f, 1f)
     Column(
