@@ -1,6 +1,7 @@
 package app.rydd.calendar
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
@@ -57,7 +58,11 @@ class CalendarEvents(private val context: Context) {
             .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, event.begin.toEpochMilli())
             .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, event.end.toEpochMilli())
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        runCatching { context.startActivity(intent) }
+        try {
+            context.startActivity(intent)
+        } catch (e: ActivityNotFoundException) {
+            // no calendar app
+        }
     }
 
     private fun query(from: LocalDate, days: Long): List<CalendarEvent> {
@@ -75,7 +80,7 @@ class CalendarEvents(private val context: Context) {
             CalendarContract.Instances.VISIBLE,
         )
         val events = mutableListOf<CalendarEvent>()
-        runCatching {
+        try {
             CalendarContract.Instances.query(context.contentResolver, projection, begin, end)?.use { cursor ->
                 while (cursor.moveToNext()) {
                     if (cursor.getInt(6) == 0) continue
@@ -89,6 +94,8 @@ class CalendarEvents(private val context: Context) {
                     )
                 }
             }
+        } catch (e: SecurityException) {
+            // access was revoked after the check above
         }
         return events.sortedWith(compareByDescending<CalendarEvent> { it.allDay }.thenBy { it.begin })
     }

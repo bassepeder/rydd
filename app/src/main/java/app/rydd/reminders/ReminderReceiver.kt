@@ -71,7 +71,11 @@ class ReminderReceiver : BroadcastReceiver() {
             .addAction(0, context.getString(R.string.notification_snooze_hour), action(context, SnoozeHour, 2, id))
             .addAction(0, context.getString(R.string.notification_snooze_tomorrow), action(context, SnoozeTomorrow, 3, id))
             .build()
-        runCatching { context.getSystemService<NotificationManager>()!!.notify(id.toInt(), notification) }
+        try {
+            context.getSystemService<NotificationManager>()!!.notify(id.toInt(), notification)
+        } catch (e: SecurityException) {
+            // notifications are off
+        }
     }
 
     private fun action(context: Context, action: String, slot: Int, id: Long): PendingIntent = PendingIntent.getBroadcast(
