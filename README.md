@@ -17,7 +17,7 @@ Things 3 is my favourite to-do app, but it only runs on Apple's devices. I wante
 
 Rydd means "tidy up" in Norwegian.
 
-## What works so far
+## What it does
 
 - Inbox, Today with This Evening, Upcoming, Anytime, Someday and the Logbook
 - Projects with headings, and areas
@@ -40,6 +40,10 @@ Rydd is in English and Norwegian so far. Most of the text is in `app/src/main/re
 Sync is off until you turn it on. It works with any WebDAV server (Nextcloud, a NAS and so on) or a folder that something like Syncthing keeps the same on your devices.
 
 There's no Google Drive sync, and frankly I'm in no rush to add it. I'd rather my to-dos live on something I own.
+
+## Getting it
+
+I've put Rydd on [Google Play](https://play.google.com/store/apps/details?id=app.rydd) for 39 kr, about $4. You're just as welcome to clone the code and build it yourself. Getting it from Google Play is a way to support me and further work on Rydd.
 
 ## Building
 

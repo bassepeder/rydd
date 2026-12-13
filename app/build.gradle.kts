@@ -11,7 +11,7 @@ fun buildSetting(name: String): String? =
     providers.environmentVariable(name).orElse(providers.gradleProperty(name)).orNull
 
 val releaseKeystore = buildSetting("RYDD_KEYSTORE_FILE")
-val appVersion = buildSetting("RYDD_VERSION") ?: "0.9.0"
+val appVersion = buildSetting("RYDD_VERSION") ?: "1.0.0"
 
 // 1.2.3 becomes 10203, so a later version always has a higher versionCode.
 fun versionCodeOf(version: String): Int {
