@@ -15,6 +15,6 @@
     <item
         android:width="160dp"
         android:height="160dp"
-        android:drawable="@mipmap/ic_launcher_foreground"
+        android:drawable="@drawable/splash_foreground"
         android:gravity="center" />
 </layer-list>
