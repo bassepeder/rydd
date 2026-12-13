@@ -27,7 +27,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
@@ -48,6 +50,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -329,8 +332,26 @@ fun ListScreen(
         val section = sectionFor(baseRows, index, sections.firstOrNull()) ?: return@let null
         baseRows.toMutableList().apply { add(index.coerceIn(0, size), ListRow.Gap(section)) }
     } ?: baseRows
-    var quickEntry by rememberSaveable { mutableStateOf(false) }
+
+    // An open card keeps clear of the toolbar while it grows and while the keyboard comes and goes.
+    // Leaves the list alone while it's being scrolled.
     val density = LocalDensity.current
+    val ime = WindowInsets.ime
+    val navigation = WindowInsets.navigationBars
+    LaunchedEffect(openId) {
+        val id = openId ?: return@LaunchedEffect
+        val key = baseRows.firstOrNull { ((it as? ListRow.Item)?.entry as? Entry.TaskEntry)?.task?.id == id }?.key ?: return@LaunchedEffect
+        val toolbar = with(density) { 72.dp.toPx() }
+        // the keyboard covers the navigation bar when it's up
+        snapshotFlow { listState.layoutInfo to (navigation.getBottom(density) - ime.getBottom(density)).coerceAtLeast(0) }
+            .collect { (info, below) ->
+                if (listState.isScrollInProgress) return@collect
+                val card = info.visibleItemsInfo.firstOrNull { it.key == key } ?: return@collect
+                val hidden = (card.offset + card.size - (info.viewportEndOffset - toolbar - below)).coerceAtMost(card.offset.toFloat())
+                if (hidden > 0.5f) listState.scrollBy(hidden)
+            }
+    }
+    var quickEntry by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(reorder.dragging, plusDrop.active) {
         if (reorder.dragging == null && !plusDrop.active) return@LaunchedEffect
         val edge = with(density) { 90.dp.toPx() }
