@@ -608,40 +608,43 @@ fun ListScreen(
             contentPadding = PaddingValues(top = top, bottom = 140.dp),
         ) {
             item(key = "header") {
-                Box(Modifier.graphicsLayer { alpha = 1f - 0.62f * dim() }.clickable(enabled = openId != null, indication = null, interactionSource = null) { close() }) {
-                when {
-                    project != null -> ProjectHeader(
-                        project = project,
-                        progress = s.progress[project.id]?.fraction ?: 0f,
-                        onTitle = { t -> store.editProject(project.id) { it.copy(title = t) } },
-                        onNotes = { n -> store.editProject(project.id) { it.copy(notes = n) } },
-                        onComplete = { finishProject(project) },
-                        finishing = finishing
-                    )
-                    area != null -> AreaHeader(area, onTitle = { t -> store.editArea(area.id) { it.copy(title = t) } })
-                    else -> ListHeader(title, spec.icon, spec.tint())
-                }
+                ClosesCard(openId != null, ::close, Modifier.graphicsLayer { alpha = 1f - 0.62f * dim() }) {
+                    when {
+                        project != null -> ProjectHeader(
+                            project = project,
+                            progress = s.progress[project.id]?.fraction ?: 0f,
+                            onTitle = { t -> store.editProject(project.id) { it.copy(title = t) } },
+                            onNotes = { n -> store.editProject(project.id) { it.copy(notes = n) } },
+                            onComplete = { finishProject(project) },
+                            finishing = finishing,
+                        )
+                        area != null -> AreaHeader(area, onTitle = { t -> store.editArea(area.id) { it.copy(title = t) } })
+                        else -> ListHeader(title, spec.icon, spec.tint())
+                    }
                 }
             }
             if (screen == Screen.Today && events.isNotEmpty()) {
                 item(key = "events") {
-                    Column(Modifier.animateItem().graphicsLayer { alpha = 1f - 0.62f * dim() }.padding(start = 20.dp, end = 20.dp, bottom = 6.dp)) {
-                        EventLines(events, onOpen = calendar::open)
-                        Spacer(Modifier.padding(top = 6.dp).fillMaxWidth().height(1.dp).background(colors.separator))
+                    ClosesCard(openId != null, ::close, Modifier.animateItem().graphicsLayer { alpha = 1f - 0.62f * dim() }) {
+                        Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 6.dp)) {
+                            EventLines(events, onOpen = calendar::open)
+                            Spacer(Modifier.padding(top = 6.dp).fillMaxWidth().height(1.dp).background(colors.separator))
+                        }
                     }
                 }
             }
             if (tagsHere.isNotEmpty()) {
                 item(key = "tag-filter") {
-                    TagFilterBar(
-                        tags = tagsHere,
-                        active = activeFilter,
-                        onToggle = { tag ->
-                            haptics.tick()
-                            tagFilter = if (tag.id in tagFilter) tagFilter - tag.id else tagFilter + tag.id
-                        },
-                        modifier = Modifier.animateItem().graphicsLayer { alpha = 1f - 0.62f * dim() },
-                    )
+                    ClosesCard(openId != null, ::close, Modifier.animateItem().graphicsLayer { alpha = 1f - 0.62f * dim() }) {
+                        TagFilterBar(
+                            tags = tagsHere,
+                            active = activeFilter,
+                            onToggle = { tag ->
+                                haptics.tick()
+                                tagFilter = if (tag.id in tagFilter) tagFilter - tag.id else tagFilter + tag.id
+                            },
+                        )
+                    }
                 }
             }
             items(rows, key = { it.key }) { row ->
@@ -669,18 +672,19 @@ fun ListScreen(
                     is ListRow.Gap -> if (plusDrop.headingMode) HeadingGap(rowModifier) else GapRow(rowModifier)
                     is ListRow.Header -> if (row.section.header is SectionHeader.HeadingGroup) {
                         val heading = row.section.header.heading
-                        HeadingRow(
-                            heading = heading,
-                            autoFocus = app.pendingHeading == heading.id,
-                            onTitle = { title ->
-                                app.pendingHeading = null
-                                store.renameHeading(heading.id, title)
-                            },
-                            onDelete = { store.deleteHeading(heading.id) },
-                            onFocused = { app.pendingHeading = null },
-                            onLeftEmpty = { store.deleteHeadingIfEmpty(heading.id) },
-                            modifier = rowModifier.graphicsLayer { alpha = 1f - 0.62f * dim() },
-                        )
+                        ClosesCard(openId != null, ::close, rowModifier.graphicsLayer { alpha = 1f - 0.62f * dim() }) {
+                            HeadingRow(
+                                heading = heading,
+                                autoFocus = app.pendingHeading == heading.id,
+                                onTitle = { title ->
+                                    app.pendingHeading = null
+                                    store.renameHeading(heading.id, title)
+                                },
+                                onDelete = { store.deleteHeading(heading.id) },
+                                onFocused = { app.pendingHeading = null },
+                                onLeftEmpty = { store.deleteHeadingIfEmpty(heading.id) },
+                            )
+                        }
                     } else SectionHeaderRow(
                         header = row.section.header!!,
                         today = today,
@@ -1019,6 +1023,21 @@ fun ListScreen(
                         store.setDeadline(ids, if (choice == When.Today) today else (choice as? When.On)?.date)
                     }
                 },
+            )
+        }
+    }
+}
+
+// Taps outside an open card only close it, even on a text field or the project's circle.
+@Composable
+private fun ClosesCard(open: Boolean, onClose: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Box(modifier) {
+        content()
+        if (open) {
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .clickable(interactionSource = null, indication = null, onClickLabel = stringResource(R.string.a11y_close_card), onClick = onClose),
             )
         }
     }

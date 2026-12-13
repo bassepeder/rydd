@@ -263,4 +263,5 @@
     <string name="undo_project_completed">Prosjektet er fullført</string>
     <string name="confirm_delete_tag">Slette taggen «%1$s»? Gjøremålene beholder alt annet.</string>
     <string name="action_share">Del</string>
+    <string name="a11y_close_card">Lukk gjøremålet</string>
 </resources>
