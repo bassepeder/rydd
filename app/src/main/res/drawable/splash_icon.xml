@@ -7,13 +7,14 @@
         <shape android:shape="oval">
             <gradient
                 android:angle="315"
-                android:endColor="#FF2350C9"
-                android:startColor="#FF4A86F5" />
+                android:centerColor="#FF1D2547"
+                android:endColor="#FF0D1228"
+                android:startColor="#FF3A4777" />
         </shape>
     </item>
     <item
         android:width="160dp"
         android:height="160dp"
-        android:drawable="@drawable/ic_launcher_foreground"
+        android:drawable="@mipmap/ic_launcher_foreground"
         android:gravity="center" />
 </layer-list>

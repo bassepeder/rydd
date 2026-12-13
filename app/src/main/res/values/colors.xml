@@ -1,4 +1,4 @@
 <resources>
     <color name="canvas">#FFFFFF</color>
-    <color name="launcher_background">#2F6BDE</color>
+    <color name="icon_accent">#0E9A8B</color>
 </resources>

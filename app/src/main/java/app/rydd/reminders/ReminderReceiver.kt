@@ -66,7 +66,7 @@ class ReminderReceiver : BroadcastReceiver() {
             .setContentIntent(open)
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
-            .setColor(context.getColor(R.color.launcher_background))
+            .setColor(context.getColor(R.color.icon_accent))
             .addAction(0, context.getString(R.string.notification_complete), action(context, Complete, 1, id))
             .addAction(0, context.getString(R.string.notification_snooze_hour), action(context, SnoozeHour, 2, id))
             .addAction(0, context.getString(R.string.notification_snooze_tomorrow), action(context, SnoozeTomorrow, 3, id))
