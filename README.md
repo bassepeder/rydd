@@ -53,6 +53,10 @@ I've put Rydd on [Google Play](https://play.google.com/store/apps/details?id=app
 
 You need JDK 17 or newer and the Android SDK.
 
+## Privacy
+
+Rydd doesn't collect anything about you. The details are in [PRIVACY.md](PRIVACY.md).
+
 ## License
 
 GPL-3.0. See [LICENSE](LICENSE). The Inter font is under the SIL Open Font License, see [Inter-OFL.txt](app/src/main/assets/Inter-OFL.txt).
