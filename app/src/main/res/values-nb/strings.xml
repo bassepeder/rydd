@@ -162,6 +162,8 @@
     <string name="backup_failed">Klarte ikke å lagre sikkerhetskopien.</string>
     <string name="backup_unreadable">Den filen er ikke en sikkerhetskopi fra Rydd.</string>
     <string name="settings_about">Om</string>
+    <string name="settings_privacy">Personvern</string>
+    <string name="settings_privacy_hint">Rydd samler ikke inn noe om deg.</string>
     <string name="settings_version">Rydd %1$s</string>
 
     <string name="shortcut_new">Nytt gjøremål</string>

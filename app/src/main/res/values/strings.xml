@@ -164,6 +164,8 @@
     <string name="backup_failed">Couldn’t save the backup.</string>
     <string name="backup_unreadable">That file isn’t a Rydd backup.</string>
     <string name="settings_about">About</string>
+    <string name="settings_privacy">Privacy policy</string>
+    <string name="settings_privacy_hint">Rydd doesn’t collect anything about you.</string>
     <string name="settings_version">Rydd %1$s</string>
 
     <string name="shortcut_new">New To-Do</string>

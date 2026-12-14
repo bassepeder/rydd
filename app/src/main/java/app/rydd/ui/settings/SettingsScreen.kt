@@ -2,6 +2,7 @@ package app.rydd.ui.settings
 
 import android.Manifest
 import android.app.AlarmManager
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -90,6 +91,8 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.TextStyle
 import android.provider.Settings as SystemSettings
+
+private const val PrivacyPolicy = "https://github.com/bassepeder/rydd/blob/main/PRIVACY.md"
 
 @Composable
 fun SettingsScreen(settings: Settings, store: Store, calendar: CalendarEvents, sync: Sync, onBack: () -> Unit) {
@@ -314,6 +317,15 @@ fun SettingsScreen(settings: Settings, store: Store, calendar: CalendarEvents, s
             }
 
             item { Section(stringResource(R.string.settings_about)) }
+            item {
+                Action(stringResource(R.string.settings_privacy), stringResource(R.string.settings_privacy_hint)) {
+                    try {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, PrivacyPolicy.toUri()))
+                    } catch (e: ActivityNotFoundException) {
+                        // no browser installed
+                    }
+                }
+            }
             item {
                 Text(
                     stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
