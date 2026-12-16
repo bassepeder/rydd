@@ -143,6 +143,7 @@
     <string name="sync_not_yet">Ikke synkronisert ennå</string>
     <string name="sync_just_now">Synkronisert akkurat nå</string>
     <string name="sync_error_folder">Får ikke tak i mappen. Velg den på nytt.</string>
+    <string name="sync_error_file">Får ikke lest en av synkroniseringsfilene, så gjøremål fra den enheten kan mangle.</string>
     <string name="sync_join">Denne telefonen har egne gjøremål. Vil du legge dem til de som allerede synkroniseres, eller erstatte dem med det som ligger der?</string>
     <string name="sync_join_add">Legg dem til</string>
     <string name="sync_join_replace">Erstatt</string>

@@ -20,7 +20,6 @@ import app.rydd.settings.SyncKind
 import app.rydd.settings.SyncSetup
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.SerializationException
 import java.io.File
 import java.io.IOException
 import java.time.Duration
@@ -44,10 +43,12 @@ class Sync(private val context: Context, private val store: Store, private val s
             val device = deviceId()
             val mine = "rydd-$device.json"
             val now = System.currentTimeMillis()
-            val others = target.list()
+            val files = target.list()
                 .filter { it != mine && it.startsWith("rydd-") && it.endsWith(".json") }
-                .mapNotNull { name -> target.read(name)?.let(::parse) }
-                .filter { it.device != device && it.writtenAt > now - Stale }
+                .mapNotNull { target.read(it) }
+                .map(::parseSyncFile)
+            val unreadable = if (null in files) SyncError.FILE else null
+            val others = files.filterNotNull().filter { it.device != device && it.writtenAt > now - Stale }
             val content = store.exclusive { db ->
                 db.sync().forgetDeletedBefore(now - KeepDeleted)
                 val merge = merge(db.syncContent(), others.map { it.content })
@@ -59,9 +60,9 @@ class Sync(private val context: Context, private val store: Store, private val s
             // at least once a week, so the other phones don't treat this one as stale
             if (last == null || last.first != hash || now - last.second > Refresh) {
                 target.write(mine, SyncJson.encodeToString(SyncFile.serializer(), SyncFile(device = device, writtenAt = now, content = content)))
-                settings.synced(now, hash)
+                settings.synced(now, hash, unreadable)
             } else {
-                settings.synced(now, null)
+                settings.synced(now, null, unreadable)
             }
             SyncResult.DONE
         } catch (e: SyncException) {
@@ -129,14 +130,6 @@ class Sync(private val context: Context, private val store: Store, private val s
         val file = File(context.noBackupFilesDir, "sync-device")
         if (!file.exists()) file.writeText(newUid())
         return file.readText().trim()
-    }
-
-    private fun parse(text: String): SyncFile? = try {
-        SyncJson.decodeFromString(SyncFile.serializer(), text).takeIf { it.format == 1 }
-    } catch (e: SerializationException) {
-        null
-    } catch (e: IllegalArgumentException) {
-        null
     }
 }
 

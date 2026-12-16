@@ -92,6 +92,7 @@ fun syncErrorText(error: SyncError) = when (error) {
     SyncError.NETWORK -> R.string.sync_error_network
     SyncError.LOGIN -> R.string.sync_error_login
     SyncError.SERVER -> R.string.sync_error_server
+    SyncError.FILE -> R.string.sync_error_file
 }
 
 @Composable

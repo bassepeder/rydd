@@ -113,3 +113,9 @@ val SyncJson = Json {
     ignoreUnknownKeys = true
     encodeDefaults = false
 }
+
+fun parseSyncFile(text: String): SyncFile? = try {
+    SyncJson.decodeFromString(SyncFile.serializer(), text).takeIf { it.format == 1 }
+} catch (e: IllegalArgumentException) {
+    null
+}

@@ -116,10 +116,10 @@ class Settings(private val context: Context, private val scope: CoroutineScope) 
 
     fun stopSync() = put(::clearSync)
 
-    suspend fun synced(at: Long, written: String?) {
+    suspend fun synced(at: Long, written: String?, error: SyncError?) {
         context.dataStore.edit {
             it[syncLastKey] = at
-            it.remove(syncErrorKey)
+            if (error != null) it[syncErrorKey] = error.name else it.remove(syncErrorKey)
             if (written != null) it[syncWrittenKey] = "$written:$at"
         }
     }
