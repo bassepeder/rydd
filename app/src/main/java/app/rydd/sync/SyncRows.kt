@@ -12,6 +12,7 @@ import app.rydd.data.TaskStatus
 import app.rydd.data.TaskTag
 import java.time.Instant
 import java.time.LocalDate
+import java.time.format.DateTimeParseException
 import java.time.LocalTime
 
 suspend fun RyddDatabase.syncContent(): SyncContent {
@@ -107,8 +108,8 @@ suspend fun RyddDatabase.apply(merge: Merge) {
             notes = r.notes,
             areaId = r.area?.let(areaId::get),
             start = Start.valueOf(r.start),
-            startDate = r.startDate?.let(LocalDate::parse),
-            deadline = r.deadline?.let(LocalDate::parse),
+            startDate = r.startDate?.let(::syncDate),
+            deadline = r.deadline?.let(::syncDate),
             status = TaskStatus.valueOf(r.status),
             completedAt = r.completedAt?.let(Instant::ofEpochMilli),
             trashedAt = r.trashedAt?.let(Instant::ofEpochMilli),
@@ -144,12 +145,12 @@ suspend fun RyddDatabase.apply(merge: Merge) {
             title = r.title,
             notes = r.notes,
             start = Start.valueOf(r.start),
-            startDate = r.startDate?.let(LocalDate::parse),
+            startDate = r.startDate?.let(::syncDate),
             evening = r.evening,
             reminder = r.reminder?.let(LocalTime::parse),
             repeat = r.repeat,
             repeatedFrom = r.repeatedFrom?.let(taskId::get),
-            deadline = r.deadline?.let(LocalDate::parse),
+            deadline = r.deadline?.let(::syncDate),
             projectId = r.project?.let(projectId::get),
             headingId = r.heading?.let(headingId::get),
             areaId = r.area?.let(areaId::get),
@@ -189,4 +190,11 @@ suspend fun RyddDatabase.apply(merge: Merge) {
     deleted["project"]?.let { dao.deleteProjects(it) }
     deleted["area"]?.let { dao.deleteAreas(it) }
     deleted["tag"]?.let { dao.deleteTags(it) }
+}
+
+// no date, so one bad date doesn't stop the whole sync
+fun syncDate(text: String): LocalDate? = try {
+    LocalDate.parse(text)
+} catch (e: DateTimeParseException) {
+    null
 }
