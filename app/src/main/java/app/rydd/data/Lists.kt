@@ -182,6 +182,8 @@ object Lists {
     ): List<ListSection> {
         val all = s.open().filter { it.projectId == id }
         val tasks = all.filterNot { isLater(it, today) }
+        // a to-do ticked a moment ago is still up there, the list can't show it twice
+        val shown = all.mapTo(HashSet()) { it.id }
         val headings = s.headingsByProject[id].orEmpty()
         val known = headings.map { it.id }.toSet()
         return listOf(ListSection("loose", null, tasks.filter { it.headingId !in known }.map { Entry.TaskEntry(it) })) +
@@ -192,7 +194,7 @@ object Lists {
                     tasks.filter { it.headingId == heading.id }.map { Entry.TaskEntry(it) },
                 )
             } +
-            laterAndLogged(s, all.filter { isLater(it, today) }, logged, showLater, showLogged)
+            laterAndLogged(s, all.filter { isLater(it, today) }, logged.filterNot { it.id in shown }, showLater, showLogged)
     }
 
     fun area(s: Snapshot, id: Long, today: LocalDate, showLater: Boolean = false): List<ListSection> {
