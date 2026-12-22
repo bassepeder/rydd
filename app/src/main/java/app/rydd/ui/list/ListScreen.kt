@@ -66,6 +66,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -1075,10 +1076,12 @@ private fun EmptyState(spec: ListSpec, modifier: Modifier = Modifier) {
         Icon(spec.icon, tint = Rydd.colors.separator, size = 64.dp)
         Text(
             stringResource(spec.empty),
-            style = Rydd.type.secondary,
+            style = Rydd.type.secondary.copy(lineBreak = LineBreak.Heading),
             color = Rydd.colors.inkTertiary,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 14.dp),
+            modifier = Modifier
+                .padding(top = 14.dp)
+                .widthIn(max = 260.dp),
         )
     }
 }
@@ -1087,6 +1090,6 @@ private fun EmptyState(spec: ListSpec, modifier: Modifier = Modifier) {
 @Composable
 private fun EmptyStatePreview() {
     PreviewSurface {
-        EmptyState(spec = specFor(Screen.Today), modifier = Modifier.padding(vertical = 48.dp))
+        EmptyState(spec = specFor(Screen.Trash), modifier = Modifier.padding(vertical = 48.dp))
     }
 }
